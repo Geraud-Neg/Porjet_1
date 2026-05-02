@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Éditer mon profil - ArtisanConnect</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="js/tailwind-config.js"></script>
+    <script src="js/auth-v2.js?v=3"></script>
+    <style type="text/tailwindcss">
+        html { scroll-behavior: smooth; }
+        body { background-color: theme('colors.background'); }
+        .transition-smooth { transition: all 0.3s ease-in-out; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: theme('colors.gray.300'); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: theme('colors.primary.DEFAULT'); }
+        .input-field { @apply w-full px-4 py-3 rounded-card border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-smooth; }
+        .btn-primary { @apply bg-primary hover:bg-primary-dark text-white font-medium py-3 px-6 rounded-btn transition-smooth transform hover:-translate-y-1 shadow-card hover:shadow-hover; }
+        .btn-secondary { @apply bg-secondary hover:bg-secondary-dark text-white font-medium py-3 px-6 rounded-btn transition-smooth transform hover:-translate-y-1 shadow-card hover:shadow-hover; }
+        .btn-outline { @apply border-2 border-primary text-primary hover:bg-primary hover:text-white font-medium py-3 px-6 rounded-btn transition-smooth; }
+        .nav-item.active { @apply bg-primary text-white; }
+        .nav-item { @apply flex items-center px-4 py-3 rounded-lg text-gray-600 hover:bg-gray-100 transition-smooth font-medium; }
+    </style>
+</head>
+<body class="font-sans text-text antialiased bg-gray-50 h-screen flex overflow-hidden">
+
+    <!-- Sidebar Overlay -->
+    <div class="fixed inset-0 bg-black bg-opacity-50 z-20 hidden md:hidden" id="sidebar-overlay"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="w-64 bg-white border-r border-gray-200 flex flex-col flex-shrink-0 fixed inset-y-0 left-0 z-30 transform -translate-x-full transition-transform duration-300 md:relative md:translate-x-0">
+        <div class="h-20 flex items-center justify-between px-6 border-b border-gray-200">
+            <a href="index.html" class="text-primary text-xl font-bold font-poppins"><i class="fa-solid fa-hammer mr-2 text-secondary"></i>ArtisanConnect</a>
+            <button class="md:hidden text-gray-500 hover:text-red-500" id="close-sidebar-btn">
+                <i class="fa-solid fa-times text-xl"></i>
+            </button>
+        </div>
+        
+        <div class="p-4 flex-1 overflow-y-auto space-y-2">
+            <a href="dashboard-artisan.html" class="nav-item">
+                <i class="fa-solid fa-shapes w-6 text-center mr-2"></i> Tableau de bord
+            </a>
+            <a href="#" class="nav-item">
+                <i class="fa-regular fa-calendar-check w-6 text-center mr-2"></i> Réservations
+            </a>
+            <a href="#" class="nav-item">
+                <i class="fa-solid fa-wallet w-6 text-center mr-2"></i> Portefeuille
+            </a>
+            
+            <hr class="border-gray-200 my-4">
+            <h4 class="text-xs font-bold text-gray-400 uppercase tracking-wider px-4 mb-2">Paramètres</h4>
+            
+            <a href="#" class="nav-item active">
+                <i class="fa-regular fa-user w-6 text-center mr-2"></i> Mon Profil
+            </a>
+            <a href="profile-artisan.html" class="nav-item">
+                <i class="fa-solid fa-eye w-6 text-center mr-2"></i> Voir profil public
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content wrapper -->
+    <div class="flex-1 flex flex-col h-screen overflow-hidden">
+        
+        <!-- Top Navbar -->
+        <header class="h-20 bg-white border-b border-gray-200 flex items-center justify-between px-4 sm:px-6 z-10 w-full">
+            <div class="flex items-center">
+                <button class="md:hidden text-gray-500 focus:outline-none mr-4" id="open-sidebar-btn">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+                <h2 class="text-xl font-bold text-gray-900 font-poppins">Gérer mon profil</h2>
+            </div>
+            <div class="flex items-center space-x-3 cursor-pointer pl-4" id="header-user-info">
+                <img src="https://ui-avatars.com/api/?name=Artisan&background=random" id="header-avatar" alt="Avatar" class="w-10 h-10 rounded-full object-cover border border-gray-200 p-0.5">
+            </div>
+        </header>
+
+        <!-- Page Content -->
+        <main class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50 p-4 sm:p-6 lg:p-8">
+            <div class="max-w-4xl mx-auto space-y-8 pb-10">
+                
+                <!-- 1. Informations Générales -->
+                <section class="bg-white rounded-card shadow-sm border border-gray-100 p-6">
+                    <h3 class="text-lg font-bold text-gray-900 mb-6 font-poppins flex items-center">
+                        <span class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center mr-3 text-sm">1</span>
+                        Informations Générales
+                    </h3>
+                    
+                    <div class="flex flex-col sm:flex-row gap-8 mb-6">
+                        <!-- Photo Upload -->
+                        <div class="shrink-0 flex flex-col items-center">
+                            <div class="w-32 h-32 rounded-full border-2 border-dashed border-gray-300 flex flex-col items-center justify-center text-gray-400 bg-gray-50 hover:bg-gray-100 cursor-pointer overflow-hidden relative group">
+                                <img id="profile-avatar-preview" src="https://ui-avatars.com/api/?name=Artisan&background=random" alt="Avatar" class="w-full h-full object-cover">
+                                <label for="avatar-upload" class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-smooth cursor-pointer">
+                                    <i class="fa-solid fa-camera text-white text-2xl"></i>
+                                    <input type="file" id="avatar-upload" class="hidden" accept="image/*">
+                                </label>
+                            </div>
+                            <span class="text-xs font-medium text-gray-500 mt-2">Changer la photo</span>
+                        </div>
+                        
+                        <!-- Details -->
+                        <div class="flex-1 space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Nom d'affichage</label>
+                                    <input type="text" id="profile-name" class="input-field py-2" value="">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Catégorie de métier</label>
+                                    <select class="input-field py-2 bg-white">
+                                        <option selected>Plomberie</option>
+                                        <option>Électricité</option>
+                                        <option>Menuiserie</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Titre professionnel</label>
+                                <input type="text" id="profile-job" class="input-field py-2" value="" placeholder="Ex: Plombier Chauffagiste">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Description (À propos)</label>
+                                <textarea id="profile-about" class="input-field" rows="4" placeholder="Décrivez votre expérience..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. Zone géographique -->
+                <section class="bg-white rounded-card shadow-sm border border-gray-100 p-6">
+                    <h3 class="text-lg font-bold text-gray-900 mb-6 font-poppins flex items-center">
+                        <span class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center mr-3 text-sm">2</span>
+                        Zone d'intervention
+                    </h3>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Quartiers / Villes couverts</label>
+                            <div class="flex gap-2 mb-3">
+                                <input type="text" id="profile-location" class="input-field py-2 flex-1" placeholder="Ex: Abomey-Calavi">
+                                <button class="btn-secondary py-2 px-4 shadow-none">Ajouter</button>
+                            </div>
+                            
+                            <!-- Badges -->
+                            <div class="flex flex-wrap gap-2">
+                                <span class="bg-gray-100 px-3 py-1 rounded-full text-sm flex items-center">Cotonou <button class="ml-2 text-gray-400 hover:text-red-500"><i class="fa-solid fa-times"></i></button></span>
+                                <span class="bg-gray-100 px-3 py-1 rounded-full text-sm flex items-center">Calavi <button class="ml-2 text-gray-400 hover:text-red-500"><i class="fa-solid fa-times"></i></button></span>
+                                <span class="bg-gray-100 px-3 py-1 rounded-full text-sm flex items-center">Porto-Novo <button class="ml-2 text-gray-400 hover:text-red-500"><i class="fa-solid fa-times"></i></button></span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. Portfolio -->
+                <section class="bg-white rounded-card shadow-sm border border-gray-100 p-6">
+                    <h3 class="text-lg font-bold text-gray-900 mb-6 font-poppins flex items-center">
+                        <span class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center mr-3 text-sm">3</span>
+                        Portfolio de réalisations
+                    </h3>
+                    
+                    <!-- Upload Box -->
+                    <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 flex flex-col items-center justify-center bg-gray-50 hover:bg-gray-100 transition-smooth cursor-pointer text-center mb-6">
+                        <i class="fa-solid fa-image text-3xl text-gray-400 mb-2"></i>
+                        <p class="text-sm font-medium text-gray-700">Cliquez ou glissez une nouvelle image ici</p>
+                    </div>
+
+                    <!-- Items List -->
+                    <div class="space-y-4">
+                        <div class="flex gap-4 p-4 border border-gray-100 rounded-lg">
+                            <img src="https://images.unsplash.com/photo-1584622650111-993a426fbf0a?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" class="w-24 h-24 object-cover rounded shadow-sm">
+                            <div class="flex-1">
+                                <input type="text" class="w-full text-sm font-bold border-b border-gray-200 focus:outline-none focus:border-primary mb-2 pb-1" value="Rénovation salle de bain">
+                                <textarea class="w-full text-sm text-gray-500 border border-gray-200 rounded p-2 focus:outline-none focus:border-primary" rows="2">Pose de faïence et installation d'une vasque moderne avec robinetterie encastrée.</textarea>
+                            </div>
+                            <button class="text-red-500 hover:bg-red-50 p-2 rounded self-start"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. Gestion des tarifs -->
+                <section class="bg-white rounded-card shadow-sm border border-gray-100 p-6">
+                    <h3 class="text-lg font-bold text-gray-900 mb-6 font-poppins flex items-center">
+                        <span class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center mr-3 text-sm">4</span>
+                        Gestion des tarifs
+                    </h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                            <h4 class="font-bold text-sm text-gray-700 mb-4">Mode de facturation favori</h4>
+                            <div class="space-y-3">
+                                <label class="flex items-center p-3 border border-primary bg-blue-50 rounded-lg cursor-pointer">
+                                    <input type="radio" name="tarification" checked class="text-primary focus:ring-primary">
+                                    <span class="ml-3 font-medium text-primary">Tarif horaire (20 000 FCFA/h)</span>
+                                </label>
+                                <label class="flex items-center p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50">
+                                    <input type="radio" name="tarification" class="text-primary focus:ring-primary">
+                                    <span class="ml-3 font-medium text-gray-700">Prix fixe par prestation</span>
+                                </label>
+                                <label class="flex items-center p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50">
+                                    <input type="radio" name="tarification" class="text-primary focus:ring-primary">
+                                    <span class="ml-3 font-medium text-gray-700">Devis sur demande uniquement</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h4 class="font-bold text-sm text-gray-700 mb-4">Mes services spécifiques</h4>
+                            <div class="space-y-3" id="services-container">
+                                <!-- Les services seront générés ici -->
+                            </div>
+                            <button type="button" onclick="addServiceRow()" class="text-sm font-bold text-primary hover:underline mt-4">+ Ajouter un service</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. Calendrier / Disponibilités -->
+                <section class="bg-white rounded-card shadow-sm border border-gray-100 p-6">
+                    <h3 class="text-lg font-bold text-gray-900 mb-6 font-poppins flex items-center">
+                        <span class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center mr-3 text-sm">5</span>
+                        Mes disponibilités
+                    </h3>
+                    
+                    <p class="text-sm text-gray-500 mb-4">Définissez vos jours et heures de travail standards. Cela affectera les dates réservables par les clients.</p>
+                    
+                    <div class="space-y-3" id="availabilities-container">
+                        <!-- Les disponibilités seront générées ici -->
+                    </div>
+                    
+                    <button class="mt-6 btn-outline py-2 text-sm"><i class="fa-regular fa-calendar mr-2"></i> Gérer les congés via le Calendrier Actif</button>
+                    
+                </section>
+
+                <!-- 6. Vérification KYC & Badges -->
+                <section id="section-kyc" class="bg-white rounded-card shadow-sm border border-gray-100 p-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6">
+                        <h3 class="text-lg font-bold text-gray-900 font-poppins flex items-center">
+                            <span class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center mr-3 text-sm">6</span>
+                            Vérification & Badges
+                        </h3>
+                        <span class="mt-2 sm:mt-0 bg-blue-100 text-blue-700 text-xs font-bold px-3 py-1 rounded-full border border-blue-200 shadow-sm">
+                            <i class="fa-solid fa-medal mr-1"></i> Artisan de Quartier (Niveau 1)
+                        </span>
+                    </div>
+                    
+                    <p class="text-sm text-gray-600 mb-6">Pour obtenir le <strong class="text-secondary">Badge Niveau 2 (Artisan Confirmé)</strong> et booster votre visibilité, soumettez au moins 2 preuves de compétence.</p>
+                    
+                    <div class="space-y-6">
+                        <!-- Evidence Upload -->
+                        <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                            <label class="block text-sm font-bold text-gray-900 mb-1">Preuve 1: Photos de chantiers récents</label>
+                            <p class="text-xs text-gray-500 mb-3">Joignez les photos avant/après ou de vous en pleine prestation. MAX 5 photos.</p>
+                            <input type="file" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-primary hover:file:bg-blue-100 cursor-pointer" multiple accept="image/*">
+                        </div>
+
+                        <!-- Evidence Text -->
+                        <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                            <label class="block text-sm font-bold text-gray-900 mb-1">Preuve 2: Description détaillée d'une prestation phare</label>
+                            <p class="text-xs text-gray-500 mb-3">Décrivez le besoin client, votre méthode d'intervention et le résultat obtenu.</p>
+                            <textarea class="input-field bg-white" rows="4" placeholder="Ex: Rénovation électrique complète (Haie vive). J'ai diagnostiqué le problème... Le client était satisfait parce que..."></textarea>
+                        </div>
+                        
+                        <button type="button" class="btn-outline w-full sm:w-auto text-sm py-2">
+                            <i class="fa-solid fa-paper-plane mr-2"></i>Soumettre les preuves
+                        </button>
+                    </div>
+                </section>
+
+                <div class="flex justify-end pt-4">
+                    <button id="save-profile-btn" onclick="saveProfile()" class="btn-primary shadow-lg"><i class="fa-solid fa-save mr-2"></i> Sauvegarder les modifications</button>
+                    <span id="save-feedback" class="ml-4 text-sm font-medium hidden items-center text-green-500">
+                        <i class="fa-solid fa-check-circle mr-1"></i> Sauvegardé
+                    </span>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Sidebar Toggle
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            const openBtn = document.getElementById('open-sidebar-btn');
+            const closeBtn = document.getElementById('close-sidebar-btn');
+
+            function toggleSidebar() {
+                if(!sidebar || !overlay) return;
+                const isClosed = sidebar.classList.contains('-translate-x-full');
+                if(isClosed) {
+                    sidebar.classList.remove('-translate-x-full');
+                    overlay.classList.remove('hidden');
+                } else {
+                    sidebar.classList.add('-translate-x-full');
+                    overlay.classList.add('hidden');
+                }
+            }
+
+            if(openBtn) openBtn.addEventListener('click', toggleSidebar);
+            if(closeBtn) closeBtn.addEventListener('click', toggleSidebar);
+            if(overlay) overlay.addEventListener('click', toggleSidebar);
+
+            // Profile logic
+            loadProfile();
+            
+            // Avatar preview
+            document.getElementById('avatar-upload').addEventListener('change', function(e) {
+                if(e.target.files && e.target.files[0]) {
+                    let reader = new FileReader();
+                    reader.onload = function(evt) {
+                        document.getElementById('profile-avatar-preview').src = evt.target.result;
+                    }
+                    reader.readAsDataURL(e.target.files[0]);
+                }
+            });
+        });
+
+        const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+
+        async function loadProfile() {
+            const user = AuthManager.getCurrentUser();
+            if (!user) {
+                window.location.href = 'auth.html';
+                return;
+            }
+
+            try {
+                const response = await fetch(`${AuthManager.apiUrl}/profile`, {
+                    headers: AuthManager.getAuthHeaders()
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    const profile = data.user;
+                    
+                    // Fill inputs
+                    document.getElementById('profile-name').value = profile.name || '';
+                    document.getElementById('profile-job').value = profile.job || '';
+                    document.getElementById('profile-about').value = profile.about || '';
+                    document.getElementById('profile-location').value = profile.location || '';
+                    
+                    if (profile.avatar) {
+                        document.getElementById('profile-avatar-preview').src = 'http://127.0.0.1:8000' + profile.avatar;
+                        document.getElementById('header-avatar').src = 'http://127.0.0.1:8000' + profile.avatar;
+                    } else {
+                        const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.name)}&background=random`;
+                        document.getElementById('profile-avatar-preview').src = avatarUrl;
+                        document.getElementById('header-avatar').src = avatarUrl;
+                    }
+
+                    // Render services
+                    const servicesContainer = document.getElementById('services-container');
+                    servicesContainer.innerHTML = '';
+                    if (profile.services && profile.services.length > 0) {
+                        profile.services.forEach(s => addServiceRow(s.name, s.price));
+                    } else {
+                        addServiceRow();
+                    }
+
+                    // Render availabilities
+                    const availContainer = document.getElementById('availabilities-container');
+                    availContainer.innerHTML = '';
+                    const userAvails = profile.availabilities || [];
+                    
+                    DAYS.forEach(day => {
+                        const av = userAvails.find(a => a.day === day) || { day: day, is_available: false, start_time: '08:00', end_time: '18:00' };
+                        
+                        availContainer.innerHTML += `
+                            <div class="flex items-center gap-4 avail-row">
+                                <label class="flex items-center w-32">
+                                    <input type="checkbox" class="rounded text-primary focus:ring-primary day-cb" value="${day}" ${av.is_available ? 'checked' : ''} onchange="toggleTimeInputs(this)">
+                                    <span class="ml-2 text-sm font-medium">${day}</span>
+                                </label>
+                                <input type="time" class="border border-gray-200 rounded p-1 text-sm time-start ${av.is_available ? '' : 'opacity-50 pointer-events-none'}" value="${av.start_time ? av.start_time.substring(0,5) : '08:00'}">
+                                <span class="text-gray-400">-</span>
+                                <input type="time" class="border border-gray-200 rounded p-1 text-sm time-end ${av.is_available ? '' : 'opacity-50 pointer-events-none'}" value="${av.end_time ? av.end_time.substring(0,5) : '18:00'}">
+                            </div>
+                        `;
+                    });
+
+                } else if (response.status === 401) {
+                    AuthManager.logout();
+                }
+            } catch (e) {
+                console.error("Erreur de chargement", e);
+            }
+        }
+
+        function toggleTimeInputs(checkbox) {
+            const row = checkbox.closest('.avail-row');
+            const inputs = row.querySelectorAll('input[type="time"]');
+            if (checkbox.checked) {
+                inputs.forEach(i => i.classList.remove('opacity-50', 'pointer-events-none'));
+            } else {
+                inputs.forEach(i => i.classList.add('opacity-50', 'pointer-events-none'));
+            }
+        }
+
+        function addServiceRow(name = '', price = '') {
+            const container = document.getElementById('services-container');
+            const div = document.createElement('div');
+            div.className = 'flex gap-2 service-row items-center';
+            div.innerHTML = `
+                <input type="text" class="input-field py-2 flex-1 text-sm service-name" value="${name}" placeholder="Nom du service">
+                <input type="number" class="input-field py-2 w-28 text-sm text-center service-price" value="${price}" placeholder="Prix">
+                <button type="button" onclick="this.parentElement.remove()" class="text-red-500 hover:bg-red-50 p-2 rounded"><i class="fa-solid fa-trash"></i></button>
+            `;
+            container.appendChild(div);
+        }
+
+        async function saveProfile() {
+            const btn = document.getElementById('save-profile-btn');
+            const feedback = document.getElementById('save-feedback');
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Sauvegarde...';
+            btn.disabled = true;
+
+            const formData = new FormData();
+            formData.append('name', document.getElementById('profile-name').value);
+            formData.append('job', document.getElementById('profile-job').value);
+            formData.append('about', document.getElementById('profile-about').value);
+            formData.append('location', document.getElementById('profile-location').value);
+            
+            const avatarFile = document.getElementById('avatar-upload').files[0];
+            if (avatarFile) {
+                formData.append('avatar', avatarFile);
+            }
+
+            // Collect services
+            const services = [];
+            document.querySelectorAll('.service-row').forEach((row, i) => {
+                const n = row.querySelector('.service-name').value;
+                const p = row.querySelector('.service-price').value;
+                if(n) {
+                    formData.append(`services[${i}][name]`, n);
+                    if(p) formData.append(`services[${i}][price]`, p);
+                }
+            });
+
+            // Collect availabilities
+            document.querySelectorAll('.avail-row').forEach((row, i) => {
+                const cb = row.querySelector('.day-cb');
+                const isAvail = cb.checked;
+                const start = row.querySelector('.time-start').value;
+                const end = row.querySelector('.time-end').value;
+                
+                formData.append(`availabilities[${i}][day]`, cb.value);
+                formData.append(`availabilities[${i}][is_available]`, isAvail ? 1 : 0);
+                if(isAvail) {
+                    formData.append(`availabilities[${i}][start_time]`, start);
+                    formData.append(`availabilities[${i}][end_time]`, end);
+                }
+            });
+
+            try {
+                const response = await fetch(`${AuthManager.apiUrl}/profile/update`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${AuthManager.getToken()}`
+                    },
+                    body: formData
+                });
+
+                if(response.ok) {
+                    const data = await response.json();
+                    // Update current user cache
+                    AuthManager.setCurrentUser(data.user);
+                    
+                    feedback.classList.remove('hidden');
+                    feedback.classList.add('flex');
+                    setTimeout(() => {
+                        feedback.classList.add('hidden');
+                        feedback.classList.remove('flex');
+                    }, 3000);
+                } else {
+                    alert("Erreur lors de la sauvegarde.");
+                }
+            } catch (e) {
+                console.error(e);
+                alert("Erreur de connexion.");
+            } finally {
+                btn.innerHTML = '<i class="fa-solid fa-save mr-2"></i> Sauvegarder les modifications';
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

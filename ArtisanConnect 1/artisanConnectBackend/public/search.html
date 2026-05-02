@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recherche d'Artisans - ArtisanConnect</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="js/tailwind-config.js"></script>
+    <script src="js/auth-v2.js?v=3"></script>
+    <script src="js/favorites-manager.js"></script>
+    <style type="text/tailwindcss">
+        html { scroll-behavior: smooth; }
+        body { background-color: theme('colors.background'); }
+        .transition-smooth { transition: all 0.3s ease-in-out; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: theme('colors.gray.300'); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: theme('colors.primary.DEFAULT'); }
+        .input-field { @apply w-full px-4 py-3 rounded-card border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-smooth; }
+        .btn-primary { @apply bg-primary hover:bg-primary-dark text-white font-medium py-3 px-6 rounded-btn transition-smooth transform hover:-translate-y-1 shadow-card hover:shadow-hover; }
+        .btn-secondary { @apply bg-secondary hover:bg-secondary-dark text-white font-medium py-3 px-6 rounded-btn transition-smooth transform hover:-translate-y-1 shadow-card hover:shadow-hover; }
+        .btn-outline { @apply border-2 border-primary text-primary hover:bg-primary hover:text-white font-medium py-3 px-6 rounded-btn transition-smooth; }
+        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-10px); } 100% { transform: translateY(0px); } }
+        .animate-float { animation: float 4s ease-in-out infinite; }
+        @layer utilities {
+            .glass {
+                @apply bg-white bg-opacity-90 backdrop-filter backdrop-blur-lg;
+            }
+        }
+    </style>
+</head>
+<body class="font-sans text-text antialiased bg-background">
+
+    <!-- Navbar -->
+    <nav class="w-full z-50 bg-white border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-20">
+                <div class="flex-shrink-0 flex items-center cursor-pointer">
+                    <span class="text-primary text-2xl font-bold font-poppins"><i class="fa-solid fa-hammer mr-2 text-secondary"></i>ArtisanConnect</span>
+                </div>
+                
+                <div class="hidden md:flex flex-1 max-w-2xl mx-8">
+                    <!-- Global Search Bar in Nav -->
+                    <div class="flex w-full bg-gray-50/50 rounded-full border border-gray-200 overflow-hidden focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary transition-all">
+                        <div class="flex items-center pl-4 pr-2">
+                             <i class="fa-solid fa-magnifying-glass text-gray-400 text-xs"></i>
+                        </div>
+                        <input type="text" id="nav-search-input" placeholder="Métier, service, nom..." class="w-full px-2 py-2 bg-transparent focus:outline-none text-sm font-medium">
+                        <div class="w-px h-4 bg-gray-200 self-center mx-2"></div>
+                        <div class="flex items-center px-2">
+                             <i class="fa-solid fa-location-dot text-gray-400 text-xs"></i>
+                        </div>
+                        <input type="text" id="nav-location-input" placeholder="Lieu" class="w-1/3 px-2 py-2 bg-transparent focus:outline-none text-sm font-medium">
+                        <button onclick="performNavSearch()" class="bg-primary hover:bg-primary-dark text-white px-6 py-2 transition-smooth">
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="hidden md:flex items-center space-x-6">
+                    <a href="index.html" class="text-gray-600 font-medium hover:text-primary transition-smooth">Accueil</a>
+                    <div class="flex items-center space-x-4 border-l border-gray-200 pl-6">
+                        <button onclick="AuthManager.showAuthModal('login')" class="text-gray-600 font-medium hover:text-primary transition-smooth">Connexion</button>
+                        <button onclick="AuthManager.showAuthModal('register')" class="btn-primary">Inscription</button>
+                    </div>
+                </div>
+
+                <!-- Mobile menu button -->
+                <div class="md:hidden flex items-center">
+                    <button class="text-gray-600 hover:text-primary focus:outline-none" id="mobile-menu-btn">
+                        <i class="fa-solid fa-bars text-2xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Menu Panel -->
+        <div class="md:hidden hidden bg-white shadow-xl absolute w-full z-50 border-t border-gray-200" id="mobile-menu">
+            <div class="px-4 py-4 space-y-4">
+                <!-- Mobile Search -->
+                <div class="flex flex-col space-y-2">
+                    <input type="text" placeholder="Métier, service, nom..." class="w-full px-4 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary text-sm">
+                    <input type="text" placeholder="Lieu" class="w-full px-4 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary text-sm">
+                    <button class="bg-primary hover:bg-primary-dark text-white px-4 py-2 rounded transition-smooth w-full flex justify-center items-center">
+                        <i class="fa-solid fa-search mr-2"></i> Rechercher
+                    </button>
+                </div>
+                <!-- Links -->
+                <div class="border-t border-gray-100 pt-4 space-y-2">
+                    <a href="index.html" class="block py-2 text-base font-medium text-gray-600 hover:text-primary">Accueil</a>
+                    <button onclick="AuthManager.showAuthModal('login')" class="w-full text-left block py-2 text-base font-medium text-gray-600 hover:text-primary">Connexion</button>
+                    <button onclick="AuthManager.showAuthModal('register')" class="w-full text-left block py-2 text-base font-medium text-primary hover:text-primary-dark">Inscription</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Breadcrumbs -->
+        <nav class="text-sm text-gray-500 mb-6">
+            <ol class="list-reset flex">
+                <li><a href="index.html" class="text-primary hover:text-primary-dark">Accueil</a></li>
+                <li><span class="mx-2">/</span></li>
+                <li>Recherche</li>
+            </ol>
+        </nav>
+
+        <div class="flex flex-col lg:flex-row gap-8">
+            
+            <!-- Sidebar Filters -->
+            <aside class="w-full lg:w-1/4">
+                <div class="bg-white rounded-card shadow-sm border border-gray-100 p-6 sticky top-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-lg font-bold font-poppins text-gray-900">Filtres</h3>
+                        <button id="reset-filters" class="text-sm text-primary hover:underline">Réinitialiser</button>
+                    </div>
+
+                    <!-- Filters -->
+
+                    <!-- Price Filter -->
+                    <div class="mb-6">
+                        <h4 class="font-semibold text-gray-700 text-sm mb-3">Tarif horaire max (FCFA)</h4>
+                        <input type="range" id="price-range" min="0" max="50000" step="5000" value="50000" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-primary">
+                        <div class="flex justify-between text-xs text-gray-500 mt-2">
+                            <span>0</span>
+                            <span id="price-value" class="font-bold text-gray-700">50 000</span>
+                            <span>50 000+</span>
+                        </div>
+                    </div>
+
+                    <hr class="border-gray-200 my-6">
+
+                    <!-- Rating Filter -->
+                    <div class="mb-6">
+                        <h4 class="font-semibold text-gray-700 text-sm mb-3">Note minimale</h4>
+                        <div class="space-y-2" id="rating-filters">
+                            <label class="flex items-center cursor-pointer">
+                                <input type="radio" name="rating" value="5" class="form-radio text-primary focus:ring-primary border-gray-300">
+                                <span class="ml-2 flex items-center text-sm text-gray-600">
+                                    <i class="fa-solid fa-star text-yellow-400 text-xs"></i>
+                                    <i class="fa-solid fa-star text-yellow-400 text-xs"></i>
+                                    <i class="fa-solid fa-star text-yellow-400 text-xs"></i>
+                                    <i class="fa-solid fa-star text-yellow-400 text-xs"></i>
+                                    <i class="fa-solid fa-star text-yellow-400 text-xs"></i>
+                                    <span class="ml-1">5.0</span>
+                                </span>
+                            </label>
+                            <label class="flex items-center cursor-pointer">
+                                <input type="radio" name="rating" value="4" class="form-radio text-primary focus:ring-primary border-gray-300" checked>
+                                <span class="ml-2 flex items-center text-sm text-gray-600">
+                                    <i class="fa-solid fa-star text-yellow-400 text-xs"></i>
+                                    <i class="fa-solid fa-star text-yellow-400 text-xs"></i>
+                                    <i class="fa-solid fa-star text-yellow-400 text-xs"></i>
+                                    <i class="fa-solid fa-star text-yellow-400 text-xs"></i>
+                                    <i class="fa-solid fa-star text-gray-300 text-xs"></i>
+                                    <span class="ml-1">4.0 et plus</span>
+                                </span>
+                            </label>
+                            <label class="flex items-center cursor-pointer">
+                                <input type="radio" name="rating" value="3" class="form-radio text-primary focus:ring-primary border-gray-300">
+                                <span class="ml-2 flex items-center text-sm text-gray-600">
+                                    <i class="fa-solid fa-star text-yellow-400 text-xs"></i>
+                                    <i class="fa-solid fa-star text-yellow-400 text-xs"></i>
+                                    <i class="fa-solid fa-star text-yellow-400 text-xs"></i>
+                                    <i class="fa-solid fa-star text-gray-300 text-xs"></i>
+                                    <i class="fa-solid fa-star text-gray-300 text-xs"></i>
+                                    <span class="ml-1">3.0 et plus</span>
+                                </span>
+                            </label>
+                            <label class="flex items-center cursor-pointer">
+                                <input type="radio" name="rating" value="0" class="form-radio text-primary focus:ring-primary border-gray-300">
+                                <span class="ml-2 text-sm text-gray-600">Tous les avis</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button class="w-full btn-primary py-2 shadow-none hover:shadow-md">Appliquer les filtres</button>
+                </div>
+            </aside>
+
+            <!-- Search Results -->
+            <main class="w-full lg:w-3/4">
+                
+                <!-- Results Header -->
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
+                    <h2 id="results-count" class="text-xl font-bold text-gray-900 mb-4 md:mb-0">Recherche d'artisans...</h2>
+                    
+                    <div class="flex flex-wrap items-center gap-4">
+                        <div class="flex items-center space-x-2">
+                            <label class="text-sm text-gray-500 hidden sm:block">Catégorie:</label>
+                            <select id="category-select" class="border border-gray-300 rounded-md py-1.5 px-3 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white">
+                                <option value="">Toutes catégories</option>
+                                <option value="Plomberie">Plomberie</option>
+                                <option value="Électricité">Électricité</option>
+                                <option value="Menuiserie">Menuiserie</option>
+                                <option value="Peinture">Peinture</option>
+                                <option value="Nettoyage">Nettoyage</option>
+                                <option value="Maçonnerie">Maçonnerie</option>
+                                <option value="Carrelage">Carrelage</option>
+                                <option value="Faux-plafond">Faux-plafond</option>
+                                <option value="Climatisation">Climatisation/Froid</option>
+                                <option value="Électricité Auto">Élec Auto/Moto</option>
+                                <option value="Soudure">Soudure/Ferronnerie</option>
+                                <option value="Couture">Couture/Tailleurs</option>
+                                <option value="Coiffure">Coiffure/Esthétique</option>
+                                <option value="Mécanique">Mécanique Auto</option>
+                                <option value="Vulcanisateur">Vulcanisation</option>
+                                <option value="Téléphone">Réparation Tél.</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <label class="text-sm text-gray-500 hidden sm:block">Trier par:</label>
+                            <select id="sort-select" class="border border-gray-300 rounded-md py-1.5 px-3 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white">
+                                <option value="relevance">Pertinence</option>
+                                <option value="rating">Mieux notés</option>
+                                <option value="price-asc">Prix croissant</option>
+                                <option value="price-desc">Prix décroissant</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active filters tags -->
+                <div id="active-tags" class="flex flex-wrap gap-2 mb-6">
+                    <!-- Dynamic Tags -->
+                </div>
+
+                <!-- Results Grid -->
+                <div id="artisans-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Dynamic Cards -->
+                </div>
+
+                <!-- Pagination -->
+                <div class="flex justify-center mt-10">
+                    <nav class="flex items-center space-x-1">
+                        <button class="px-3 py-1 border border-gray-300 rounded text-gray-500 hover:bg-gray-50 disabled:opacity-50" disabled>
+                            <i class="fa-solid fa-chevron-left text-xs"></i>
+                        </button>
+                        <button class="px-3 py-1 border border-primary bg-primary text-white rounded font-medium">1</button>
+                        <button class="px-3 py-1 border border-gray-300 text-gray-700 bg-white rounded hover:bg-gray-50 font-medium">2</button>
+                        <button class="px-3 py-1 border border-gray-300 text-gray-700 bg-white rounded hover:bg-gray-50 font-medium">3</button>
+                        <span class="px-2 text-gray-500">...</span>
+                        <button class="px-3 py-1 border border-gray-300 text-gray-700 bg-white rounded hover:bg-gray-50 font-medium">12</button>
+                        <button class="px-3 py-1 border border-gray-300 rounded text-gray-700 hover:bg-gray-50">
+                            <i class="fa-solid fa-chevron-right text-xs"></i>
+                        </button>
+                    </nav>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/artisans-data.js?v=501"></script>
+    <script>
+        // Search Logic
+        let currentFilters = {
+            query: '',
+            location: '',
+            categories: [],
+            maxPrice: 50000,
+            minRating: 4,
+            sort: 'relevance'
+        };
+
+        // Global list to hold all artisans (static + api)
+        let allLoadedArtisans = typeof artisans !== 'undefined' ? [...artisans] : [];
+        let apiFetchDone = false;
+
+        function initSearch() {
+            const urlParams = new URLSearchParams(window.location.search);
+            currentFilters.query = urlParams.get('query') || '';
+            currentFilters.location = urlParams.get('location') || '';
+            const cat = urlParams.get('category');
+            if (cat) {
+                currentFilters.categories = [cat];
+                const select = document.getElementById('category-select');
+                if (select) select.value = cat;
+            }
+
+            // Set input values
+            document.getElementById('nav-search-input').value = currentFilters.query;
+            document.getElementById('nav-location-input').value = currentFilters.location;
+
+            renderResults();
+            if (!apiFetchDone) loadApiArtisansBackground();
+            setupEventListeners();
+        }
+
+        async function loadApiArtisansBackground() {
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 2000);
+                const response = await fetch(`${AuthManager.apiUrl}/artisans`, { signal: controller.signal });
+                clearTimeout(timeoutId);
+                if (response.ok) {
+                    const apiArtisans = await response.json();
+                    let newAll = [...apiArtisans];
+                    if (typeof artisans !== 'undefined') {
+                        artisans.forEach(staticA => {
+                            if (!newAll.find(a => a.name === staticA.name)) newAll.push(staticA);
+                        });
+                    }
+                    allLoadedArtisans = newAll;
+                    apiFetchDone = true;
+                    renderResults();
+                }
+            } catch (e) {
+                console.warn("API arrière-plan indisponible");
+            }
+        }
+
+        function setupEventListeners() {
+            // Categories Dropdown
+            document.getElementById('category-select').addEventListener('change', (e) => {
+                const val = e.target.value;
+                currentFilters.categories = val ? [val] : [];
+                renderResults();
+            });
+
+            // Price range
+            const priceRange = document.getElementById('price-range');
+            const priceValue = document.getElementById('price-value');
+            priceRange.addEventListener('input', (e) => {
+                const val = e.target.value;
+                priceValue.textContent = parseInt(val).toLocaleString();
+                currentFilters.maxPrice = parseInt(val);
+                renderResults();
+            });
+
+            // Rating
+            document.getElementById('rating-filters').addEventListener('change', (e) => {
+                currentFilters.minRating = parseFloat(e.target.value);
+                renderResults();
+            });
+
+            // Sort
+            document.getElementById('sort-select').addEventListener('change', (e) => {
+                currentFilters.sort = e.target.value;
+                renderResults();
+            });
+
+            // Reset
+            document.getElementById('reset-filters').addEventListener('click', () => {
+                currentFilters = {
+                    query: '',
+                    location: '',
+                    categories: [],
+                    maxPrice: 50000,
+                    minRating: 0,
+                    sort: 'relevance'
+                };
+                // Reset UI
+                document.getElementById('category-select').value = '';
+                document.getElementById('price-range').value = 50000;
+                document.getElementById('price-value').textContent = '50 000';
+                document.querySelector('#rating-filters input[value="0"]').checked = true;
+                document.getElementById('sort-select').value = 'relevance';
+                document.getElementById('nav-search-input').value = '';
+                document.getElementById('nav-location-input').value = '';
+                
+                renderResults();
+            });
+        }
+
+        function performNavSearch() {
+            currentFilters.query = document.getElementById('nav-search-input').value;
+            currentFilters.location = document.getElementById('nav-location-input').value;
+            renderResults();
+        }
+
+        function renderResults() {
+            const grid = document.getElementById('artisans-grid');
+            const countLabel = document.getElementById('results-count');
+            const tagsContainer = document.getElementById('active-tags');
+
+            // 2. Filter
+            let filtered = allLoadedArtisans.filter(a => {
+                const matchQuery = !currentFilters.query || 
+                    a.name.toLowerCase().includes(currentFilters.query.toLowerCase()) || 
+                    a.job.toLowerCase().includes(currentFilters.query.toLowerCase()) ||
+                    a.category.toLowerCase().includes(currentFilters.query.toLowerCase());
+                
+                const matchLocation = !currentFilters.location || 
+                    a.location.toLowerCase().includes(currentFilters.location.toLowerCase());
+                
+                const matchCategory = currentFilters.categories.length === 0 || 
+                    currentFilters.categories.includes(a.category);
+                
+                const matchPrice = !a.price || a.price <= currentFilters.maxPrice;
+                
+                const matchRating = a.rating >= currentFilters.minRating;
+
+                return matchQuery && matchLocation && matchCategory && matchPrice && matchRating;
+            });
+
+            // 2. Sort
+            if (currentFilters.sort === 'rating') {
+                filtered.sort((a, b) => b.rating - a.rating);
+            } else if (currentFilters.sort === 'price-asc') {
+                filtered.sort((a, b) => (a.price || Infinity) - (b.price || Infinity));
+            } else if (currentFilters.sort === 'price-desc') {
+                filtered.sort((a, b) => b.price - a.price);
+            }
+
+            // 3. Update UI
+            countLabel.textContent = `${filtered.length} artisan${filtered.length > 1 ? 's' : ''} trouvé${filtered.length > 1 ? 's' : ''} ${currentFilters.query ? `pour "${currentFilters.query}"` : ''}`;
+            
+            // Tags
+            tagsContainer.innerHTML = '';
+            if (currentFilters.categories.length > 0) {
+                currentFilters.categories.forEach(cat => addTag(cat, 'category'));
+            }
+            if (currentFilters.location) addTag(currentFilters.location, 'location');
+            if (currentFilters.minRating > 0) addTag(`${currentFilters.minRating}+ Étoiles`, 'rating');
+
+            // Grid
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full py-20 text-center">
+                        <i class="fa-solid fa-search text-gray-200 text-6xl mb-4"></i>
+                        <p class="text-gray-500">Aucun artisan ne correspond à vos critères.</p>
+                        <button onclick="document.getElementById('reset-filters').click()" class="mt-4 text-primary font-bold hover:underline">Réinitialiser les filtres</button>
+                    </div>
+                `;
+                return;
+            }
+
+            // Vérifier si l'utilisateur actuel a une photo locale
+            const currentUser = AuthManager.getCurrentUser();
+            let localAvatar = null;
+            if (currentUser) {
+                localAvatar = localStorage.getItem(`avatar_${currentUser.email}`);
+            }
+
+            grid.innerHTML = filtered.map(a => {
+                // Si c'est l'utilisateur actuel, on utilise sa photo locale
+                let displayAvatar = a.avatar;
+                if (currentUser && currentUser.name === a.name && localAvatar) {
+                    displayAvatar = localAvatar;
+                }
+
+                return `
+                <div class="bg-white rounded-card overflow-hidden shadow-card hover:shadow-hover transition-all duration-500 border border-gray-100 group cursor-pointer flex flex-col" onclick="window.location.href='profile-artisan.html?id=${a.id}'">
+                    <div class="h-48 bg-gray-100 relative overflow-hidden shrink-0">
+                        <img src="${displayAvatar}" alt="${a.name}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
+                        <div class="absolute top-4 right-4 bg-white/90 backdrop-blur-sm p-2 rounded-full text-gray-400 hover:text-red-500 transition-smooth shadow-sm z-10" onclick="toggleFav(event, '${a.id}', this)">
+                            <i class="fa-regular fa-heart"></i>
+                        </div>
+                        <div class="absolute bottom-4 left-4 bg-primary text-white px-3 py-1 rounded-full text-[10px] font-bold shadow-lg">
+                            ${a.category}
+                        </div>
+                    </div>
+                    <div class="p-5 flex-1 flex flex-col">
+                        <div class="flex justify-between items-start mb-2">
+                            <h3 class="text-lg font-bold text-gray-900 group-hover:text-primary transition-smooth line-clamp-1 font-outfit">${a.name}</h3>
+                            ${a.verified ? `
+                            <div class="flex items-center bg-blue-50 px-2 py-0.5 rounded-full text-primary text-[9px] font-bold uppercase tracking-wider shrink-0 ml-2">
+                                <i class="fa-solid fa-check-circle mr-1"></i> Vérifié
+                            </div>` : ''}
+                        </div>
+                        <p class="text-xs text-gray-500 mb-4 line-clamp-1 font-medium">${a.job}</p>
+                        <div class="flex items-center text-xs text-gray-400 mb-6">
+                            <i class="fa-solid fa-location-dot mr-1.5 text-primary/40"></i> ${a.location}
+                        </div>
+                        <div class="mt-auto pt-4 border-t border-gray-50 flex items-center justify-between">
+                            <div class="flex items-center">
+                                <i class="fa-solid fa-star text-secondary text-xs"></i>
+                                <span class="ml-1 font-bold text-gray-900 text-sm">${a.rating}</span>
+                                <span class="ml-1 text-gray-400 text-[10px] hidden sm:inline-block">(${a.reviews} avis)</span>
+                            </div>
+                            <div class="text-right">
+                                <span class="block text-[8px] text-gray-400 uppercase font-bold tracking-tighter">À partir de</span>
+                                <span class="font-bold text-gray-900 text-base">${a.priceText.split('/')[0]}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `}).join('');
+        }
+
+        function addTag(text, type) {
+            const tag = document.createElement('span');
+            tag.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-primary';
+            tag.innerHTML = `
+                ${text}
+                <button onclick="removeFilter('${text}', '${type}')" class="ml-1.5 text-primary hover:text-primary-dark focus:outline-none"><i class="fa-solid fa-times"></i></button>
+            `;
+            document.getElementById('active-tags').appendChild(tag);
+        }
+
+        function removeFilter(value, type) {
+            if (type === 'category') {
+                document.getElementById('category-select').value = '';
+                currentFilters.categories = [];
+            } else if (type === 'location') {
+                currentFilters.location = '';
+                document.getElementById('nav-location-input').value = '';
+            } else if (type === 'rating') {
+                currentFilters.minRating = 0;
+                document.querySelector('#rating-filters input[value="0"]').checked = true;
+            }
+            renderResults();
+        }
+
+        function toggleFav(event, artisanId, element) {
+            // Empêcher la redirection vers le profil
+            if (event) {
+                event.stopPropagation();
+                event.preventDefault();
+            }
+
+            // Trouver l'artisan dans la liste globale (API + Statique)
+            const artisanData = allLoadedArtisans.find(a => String(a.id) === String(artisanId));
+            if (!artisanData) return;
+
+            const artisan = {
+                id: artisanData.id,
+                name: artisanData.name,
+                job: artisanData.job,
+                location: artisanData.location,
+                image: artisanData.avatar,
+                rating: artisanData.rating,
+                price: artisanData.priceText
+            };
+            
+            const isAdded = FavoritesManager.toggleFavorite(artisan);
+            
+            // Mise à jour visuelle du coeur
+            const icon = element.querySelector('i');
+            if (isAdded) {
+                icon.classList.replace('fa-regular', 'fa-solid');
+                element.classList.replace('text-gray-400', 'text-red-500');
+                // Animation
+                element.classList.add('scale-125');
+                setTimeout(() => element.classList.remove('scale-125'), 200);
+            } else {
+                icon.classList.replace('fa-solid', 'fa-regular');
+                element.classList.replace('text-red-500', 'text-gray-400');
+            }
+        }
+
+        // Initialize on load
+        window.addEventListener('load', initSearch);
+
+        // Mobile Menu Toggle
+        document.getElementById('mobile-menu-btn').addEventListener('click', function () {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        });
+    </script>
+</body>
+</html>

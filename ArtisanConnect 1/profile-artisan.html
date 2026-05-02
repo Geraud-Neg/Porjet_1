@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="page-title">Profil Artisan - ArtisanConnect</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="js/tailwind-config.js"></script>
+    <script src="js/auth-v2.js?v=4"></script>
+    <script src="js/auth-modal-shared.js?v=4"></script>
+    <script src="js/favorites-manager.js"></script>
+    <script src="js/booking-manager.js?v=201"></script>
+    <script src="js/artisans-data.js?v=501"></script>
+    <script src="js/theme-manager.js"></script>
+    <style type="text/tailwindcss">
+        html { scroll-behavior: smooth; }
+        body { background-color: theme('colors.background'); }
+        .transition-smooth { transition: all 0.3s ease-in-out; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: theme('colors.gray.300'); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: theme('colors.primary.DEFAULT'); }
+        .input-field { @apply w-full px-4 py-3 rounded-card border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent; }
+        .btn-primary { @apply bg-primary hover:bg-primary-dark text-white font-medium py-3 px-6 rounded-btn transform hover:-translate-y-1 shadow-card hover:shadow-hover; }
+        .btn-secondary { @apply bg-secondary hover:bg-secondary-dark text-white font-medium py-3 px-6 rounded-btn transform hover:-translate-y-1 shadow-card hover:shadow-hover; }
+        .btn-outline { @apply border-2 border-primary text-primary hover:bg-primary hover:text-white font-medium py-3 px-6 rounded-btn; }
+        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-10px); } 100% { transform: translateY(0px); } }
+        .animate-float { animation: float 4s ease-in-out infinite; }
+
+        /* Dark Mode Base Styles (Standard CSS) */
+        .dark body { background-color: #030712 !important; color: #ffffff !important; }
+        .dark .bg-white { background-color: #111827 !important; }
+        .dark .bg-background { background-color: #030712 !important; }
+        .dark .text-gray-900 { color: #ffffff !important; }
+        .dark .text-gray-700 { color: #d1d5db !important; }
+        .dark .text-gray-600 { color: #9ca3af !important; }
+        .dark .text-gray-500 { color: #6b7280 !important; }
+        .dark .border-gray-100 { border-color: #1f2937 !important; }
+        .dark .border-gray-200 { border-color: #1f2937 !important; }
+        .dark .shadow-sm { box-shadow: none !important; }
+        .dark .shadow-premium { box-shadow: none !important; }
+        .dark .glass { background-color: rgba(17, 24, 39, 0.9) !important; border-color: #1f2937 !important; }
+        .dark .bg-blue-50 { background-color: rgba(30, 58, 138, 0.2) !important; }
+        .dark .bg-green-50 { background-color: rgba(6, 78, 59, 0.2) !important; }
+        .dark .bg-gray-100 { background-color: #1f2937 !important; }
+        .dark nav { background-color: rgba(17, 24, 39, 0.8) !important; border-color: #1f2937 !important; }
+        .dark .service-item:hover { background-color: #1f2937 !important; }
+        .dark .service-item.bg-blue-50 { background-color: rgba(30, 58, 138, 0.3) !important; border-color: #4F46E5 !important; }
+        .dark .mobile-sticky-book { background-color: #111827 !important; border-color: #1f2937 !important; }
+        .dark input, .dark select, .dark textarea { background-color: #1f2937 !important; border-color: #374151 !important; color: #ffffff !important; }
+    </style>
+</head>
+<body class="font-sans text-text antialiased bg-background">
+
+    <!-- Navbar Minimal -->
+    <nav class="w-full bg-white/80 backdrop-blur-md shadow-sm sticky top-0 z-50 border-b border-gray-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <a href="index.html" class="flex-shrink-0 flex items-center cursor-pointer">
+                    <i class="fa-solid fa-arrow-left text-gray-500 hover:text-primary mr-4 text-lg"></i>
+                    <span class="text-primary text-xl font-bold font-poppins"><i class="fa-solid fa-hammer mr-2 text-secondary"></i>ArtisanConnect</span>
+                </a>
+                <div class="flex items-center space-x-4">
+                    <!-- Theme Toggle -->
+                    <button onclick="ThemeManager.toggle()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-smooth text-gray-500 dark:text-gray-400" title="Changer de thème">
+                        <i class="fa-solid fa-moon theme-moon-icon"></i>
+                        <i class="fa-solid fa-sun theme-sun-icon hidden"></i>
+                    </button>
+                    <button class="text-gray-500 hover:text-primary"><i class="fa-solid fa-share-nodes"></i></button>
+                    <button class="text-gray-500 hover:text-red-500 transition-smooth" onclick="handleHeartClick(this)"><i class="fa-regular fa-heart"></i></button>
+                    <!-- Mobile menu button -->
+                    <button class="md:hidden text-gray-600 hover:text-primary focus:outline-none" id="mobile-menu-btn">
+                        <i class="fa-solid fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Menu Panel -->
+        <div class="md:hidden hidden bg-white shadow-xl absolute w-full z-50 border-t border-gray-200" id="mobile-menu">
+            <div class="px-4 py-4 space-y-2">
+                <a href="index.html" class="block py-2 text-base font-medium text-gray-600 hover:text-primary"><i class="fa-solid fa-house w-5"></i> Accueil</a>
+                <a href="search.html" class="block py-2 text-base font-medium text-gray-600 hover:text-primary"><i class="fa-solid fa-search w-5"></i> Artisans</a>
+                <a href="dashboard-client.html" class="block py-2 text-base font-medium text-gray-600 dark:text-gray-400 hover:text-primary"><i class="fa-regular fa-user w-5"></i> Mon profil</a>
+                <button onclick="ThemeManager.toggle()" class="w-full text-left block py-2 text-base font-medium text-gray-600 dark:text-gray-400 hover:text-primary">
+                    <i class="fa-solid fa-moon theme-moon-icon w-5"></i>
+                    <i class="fa-solid fa-sun theme-sun-icon hidden w-5"></i>
+                    Changer de thème
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Banner & Header -->
+    <div class="relative bg-white border-b border-gray-200">
+        <!-- Cover Photo -->
+        <div class="h-48 md:h-64 lg:h-80 w-full overflow-hidden relative">
+            <img src="https://images.unsplash.com/photo-1540569014015-19a7be504e3a?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80" alt="Cover" class="w-full h-full object-cover">
+            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+        </div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <!-- Profile Info block -->
+            <div class="relative flex flex-col md:flex-row -mt-16 md:-mt-24 pb-8">
+                <!-- Avatar -->
+                <div class="relative z-10 w-32 h-32 md:w-48 md:h-48 bg-white p-1.5 rounded-full shadow-lg shrink-0">
+                    <img id="artisan-avatar" src="https://ui-avatars.com/api/?name=Chargement&background=random" alt="Avatar" class="w-full h-full rounded-full object-cover">
+                    <!-- Badge Verified -->
+                    <div class="absolute bottom-2 right-2 md:bottom-4 md:right-4 bg-green-500 text-white w-8 h-8 rounded-full flex items-center justify-center border-2 border-white shadow-sm" title="Profil vérifié">
+                        <i class="fa-solid fa-check text-sm"></i>
+                    </div>
+                </div>
+
+                <!-- Basic details -->
+                <div class="mt-4 md:mt-28 md:ml-6 flex-1 flex flex-col md:flex-row justify-between items-start md:items-end">
+                    <div>
+                        <h1 id="artisan-name" class="text-3xl md:text-4xl font-outfit font-bold text-gray-900 leading-tight">Chargement du profil...</h1>
+                        <p id="artisan-job" class="text-primary font-bold text-lg mb-4 flex items-center">
+                            <span class="w-2 h-2 bg-primary rounded-full mr-2"></span>
+                            Artisan Qualifié
+                        </p>
+                        
+                        <div class="flex flex-wrap text-sm text-gray-600 gap-y-2 gap-x-4 mb-2">
+                            <span id="artisan-location" class="flex items-center bg-gray-100 px-3 py-1 rounded-full text-xs font-bold"><i class="fa-solid fa-location-dot text-primary mr-1.5"></i> Bénin</span>
+                            <span class="flex items-center"><i class="fa-solid fa-briefcase text-gray-400 mr-1.5"></i> Expérience vérifiée</span>
+                        </div>
+                        
+                        <div class="flex items-center">
+                            <div class="flex text-yellow-400 text-sm mr-2">
+                                <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
+                            </div>
+                            <span class="font-bold text-gray-900 mr-1">5.0 / 5</span>
+                            <span class="text-gray-500 text-sm underline cursor-pointer hover:text-primary">(Nouveau profil)</span>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 md:mt-0 w-full md:w-auto flex md:block gap-2">
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <button onclick="goToBooking()" class="flex-1 bg-primary hover:bg-primary-dark text-white font-bold py-4 px-8 rounded-2xl shadow-lg shadow-primary/20 transform hover:-translate-y-1 transition-all active:scale-95 flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-calendar-check text-lg"></i>
+                                <span>Réserver maintenant</span>
+                            </button>
+                            <a href="dashboard-client.html#messages" class="flex-1 bg-white border-2 border-gray-100 hover:border-primary hover:text-primary text-gray-600 font-bold py-4 px-8 rounded-2xl transition-all flex items-center justify-center space-x-2">
+                                <i class="fa-regular fa-message text-lg"></i>
+                                <span>Contacter</span>
+                            </a>
+                            <button onclick="handleHeartClick(this)" id="profile-heart-btn" class="bg-white border-2 border-gray-100 hover:border-red-500 hover:text-red-500 text-gray-400 font-bold p-4 rounded-2xl transition-all flex items-center justify-center shadow-sm">
+                                <i class="fa-regular fa-heart text-2xl"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Profile Content -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="flex flex-col lg:flex-row gap-8">
+            
+            <!-- Left Column: Details -->
+            <div class="w-full lg:w-2/3 space-y-8">
+                
+                <!-- About -->
+                <section class="bg-white rounded-card shadow-sm border border-gray-100 p-6">
+                    <h2 class="text-xl font-bold text-gray-900 mb-4 font-poppins">À propos de moi</h2>
+                    <p id="artisan-about" class="text-gray-600 leading-relaxed text-sm lg:text-base">
+                        Cet artisan n'a pas encore rédigé sa présentation. Faites appel à ses services pour découvrir son savoir-faire !
+                    </p>
+                    <div class="mt-6 flex gap-4">
+                        <div class="bg-blue-50 text-primary px-3 py-2 rounded-md text-sm font-semibold border border-blue-100 hidden sm:flex items-center">
+                            <i class="fa-solid fa-medal mr-2"></i> Diplôme Vérifié
+                        </div>
+                        <div class="bg-green-50 text-green-700 px-3 py-2 rounded-md text-sm font-semibold border border-green-100 flex items-center">
+                            <i class="fa-solid fa-shield-halved mr-2"></i> Protection ArtisanConnect
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Services et Tarifs -->
+                <section class="bg-white rounded-card shadow-sm border border-gray-100 p-6">
+                    <h2 class="text-xl font-bold text-gray-900 mb-6 font-poppins">Mes prestations principales</h2>
+                    <div class="space-y-4" id="artisan-services-list">
+                        <div class="p-8 text-center text-gray-400 italic">Chargement des tarifs...</div>
+                    </div>
+                </section>
+
+                <!-- Portfolio -->
+                <section class="bg-white rounded-card shadow-sm border border-gray-100 p-6">
+                    <h2 class="text-xl font-bold text-gray-900 mb-4 font-poppins">Réalisations récentes (Portfolio)</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="artisan-portfolio-list">
+                        <!-- Portfolios dynamic -->
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right Column: Sticky Booking Widget -->
+            <div class="w-full lg:w-1/3">
+                <div class="bg-white rounded-[2rem] shadow-premium border border-gray-100 p-8 sticky top-24">
+                    <div class="flex items-center justify-between mb-8">
+                        <div>
+                            <span class="block text-xs text-gray-400 uppercase font-bold tracking-wider leading-tight">Tarif à partir de</span>
+                            <span id="artisan-price-display" class="text-3xl font-black text-gray-900">20 000F</span>
+                        </div>
+                        <div class="bg-blue-50 p-3 rounded-2xl">
+                            <i class="fa-solid fa-bolt text-primary text-xl"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4 mb-8">
+                        <div class="flex items-center text-sm text-gray-600">
+                            <i class="fa-solid fa-check-circle text-green-500 mr-3 text-lg"></i>
+                            <span>Réponse rapide</span>
+                        </div>
+                        <div class="flex items-center text-sm text-gray-600">
+                            <i class="fa-solid fa-calendar-check text-blue-500 mr-3 text-lg"></i>
+                            <span>Disponibilités vérifiées</span>
+                        </div>
+                        <div class="flex items-center text-sm text-gray-600">
+                            <i class="fa-solid fa-shield-halved text-purple-500 mr-3 text-lg"></i>
+                            <span>Paiement sécurisé</span>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="goToBooking()" class="btn-primary w-full block text-center py-5 text-lg shadow-xl shadow-primary/20 transition-all active:scale-95">
+                        Réserver maintenant
+                    </button>
+                    
+                    <div class="flex gap-2 mt-8 pt-8 border-t border-gray-100">
+                        <button type="button" onclick="askQuestion()" class="flex-1 btn-outline py-3 flex items-center justify-center text-sm font-bold transition-all active:scale-95">
+                            <i class="fa-solid fa-comment-dots mr-2"></i> Poser une question
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Sticky Book CTA -->
+    <div class="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-4 z-50 shadow-[0_-10px_15px_-3px_rgba(0,0,0,0.1)] flex justify-between items-center pb-8 shrink-0">
+        <div>
+            <span class="block text-sm text-gray-500">Tarif estimé</span>
+            <span id="artisan-price" class="font-bold text-gray-900">20 000 FCFA</span>
+        </div>
+        <button onclick="goToBooking()" class="btn-primary px-8">Réserver</button>
+    </div>
+
+    <script>
+        const jobDataMap = {
+            'plombier': { 
+                services: [
+                    { title: 'Dépannage plomberie d\'urgence', desc: 'Intervention rapide pour fuites et canalisations bouchées.', price: '15 000 FCFA' },
+                    { title: 'Installation de chauffe-eau', desc: 'Pose et raccordement de chauffe-eau électrique ou gaz.', price: '35 000 FCFA' },
+                    { title: 'Rénovation salle de bain', desc: 'Installation complète de sanitaires, douches et lavabos.', price: 'Sur Devis' },
+                    { title: 'Entretien de canalisations', desc: 'Détartrage et nettoyage haute pression.', price: '20 000 FCFA' }
+                ], 
+                portfolio: [
+                    { title: 'Rénovation salle de bain', url: 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=400&q=80' },
+                    { title: 'Installation chauffe-eau', url: 'https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?auto=format&fit=crop&w=400&q=80' }
+                ] 
+            },
+            'électricien': { 
+                services: [
+                    { title: 'Dépannage électrique', desc: 'Recherche et réparation de pannes et courts-circuits.', price: '15 000 FCFA' },
+                    { title: 'Mise aux normes du tableau', desc: 'Remplacement et sécurisation du tableau électrique.', price: '50 000 FCFA' },
+                    { title: 'Installation de prises/interrupteurs', desc: 'Ajout ou remplacement d\'appareillages électriques.', price: '10 000 FCFA' },
+                    { title: 'Pose de luminaires', desc: 'Installation de lustres, spots LED et appliques.', price: '15 000 FCFA' }
+                ], 
+                portfolio: [
+                    { title: 'Câblage tableau', url: 'https://images.unsplash.com/photo-1621905252507-b35492cc74b4?auto=format&fit=crop&w=400&q=80' },
+                    { title: 'Spots LED', url: 'https://images.unsplash.com/photo-1558564205-d1fb7e937303?auto=format&fit=crop&w=400&q=80' }
+                ] 
+            },
+            'peintre': { 
+                services: [
+                    { title: 'Peinture intérieure', desc: 'Préparation des murs et application de couches.', price: '2 500 FCFA / m²' },
+                    { title: 'Ravalement de façade', desc: 'Nettoyage et peinture extérieure résistante.', price: 'Sur Devis' },
+                    { title: 'Pose de papier peint', desc: 'Encollage et pose précise avec raccords.', price: '3 000 FCFA / rouleau' },
+                    { title: 'Traitement anti-humidité', desc: 'Application de sous-couches et peintures spécifiques.', price: '4 000 FCFA / m²' }
+                ], 
+                portfolio: [
+                    { title: 'Chambre moderne', url: 'https://images.unsplash.com/photo-1562663474-6cbb3eaa4d14?auto=format&fit=crop&w=400&q=80' },
+                    { title: 'Façade', url: 'https://images.unsplash.com/photo-1599839619722-39751411ea63?auto=format&fit=crop&w=400&q=80' }
+                ] 
+            }
+        };
+
+        let currentArtisanData = null;
+        let currentSelectedService = "Service général";
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            // Protection de la page
+            if (!AuthManager.checkPageAccess()) return;
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const artisanId = urlParams.get('id') || 'static_1';
+            
+            // 1. Try static data
+            let data = artisansData ? artisansData[artisanId] : null;
+            
+            if (data) {
+                updateDOM(data);
+            }
+
+            // 2. Try API (always sync to get latest)
+            try {
+                const response = await fetch(`${AuthManager.apiUrl}/artisans`);
+                if (response.ok) {
+                    const allArtisans = await response.json();
+                    const found = allArtisans.find(a => String(a.id) === String(artisanId));
+                    if (found) {
+                        data = { ...data, ...found };
+                        updateDOM(data);
+                    }
+                }
+            } catch (e) {
+                console.error("Erreur API (Mode Simulation possible)", e);
+            }
+            
+            // 3. Fallback to LocalStorage (Simulation Mode)
+            try {
+                const localUsers = JSON.parse(localStorage.getItem('artisan_users') || '[]');
+                const localArtisan = localUsers.find(a => String(a.id) === String(artisanId));
+                if (localArtisan) {
+                    data = { ...data, ...localArtisan };
+                    updateDOM(data);
+                }
+            } catch (e) {
+                console.error("Erreur LocalStorage", e);
+            }
+            
+            if (!data) {
+                document.getElementById('artisan-name').textContent = "Artisan introuvable ou Erreur de chargement";
+            }
+        });
+
+        function updateDOM(data) {
+            if (!data) return;
+            currentArtisanData = data;
+
+            document.getElementById('artisan-name').textContent = data.name;
+            document.getElementById('artisan-job').textContent = data.job || "Artisan Qualifié";
+            document.getElementById('artisan-about').textContent = data.about || "Cet artisan n'a pas encore rédigé sa présentation.";
+            document.getElementById('artisan-avatar').src = data.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(data.name)}&background=random&size=400`;
+            document.getElementById('artisan-location').innerHTML = `<i class="fa-solid fa-location-dot text-primary mr-1.5"></i> ${data.location || 'Bénin'}`;
+            
+            let price = data.priceText || data.price || 'Sur Devis';
+            if (typeof price === 'number') {
+                price = new Intl.NumberFormat('fr-FR').format(price) + ' FCFA';
+            } else if (typeof price !== 'string') {
+                price = String(price);
+            }
+            document.getElementById('artisan-price').textContent = price;
+            document.getElementById('artisan-price-display').textContent = price.split('/')[0].trim();
+            document.getElementById('page-title').textContent = `Profil Artisan - ${data.name}`;
+
+            renderDynamicContent(data);
+        }
+
+        function renderDynamicContent(data) {
+            const jobName = data.job || "Artisan";
+            const mapping = findBestMapping(jobName);
+
+            // Inject Services
+            const servicesEl = document.getElementById('artisan-services-list');
+            servicesEl.innerHTML = '';
+            
+            if (data.services && data.services.length > 0) {
+                // Use actual services from DB
+                data.services.forEach((srv, idx) => {
+                    // Try to extract price and unit if formatted like "15000 / heure"
+                    let fPrice = srv.price ? srv.price + ' FCFA' : 'Sur Devis';
+                    let fUnit = '';
+                    if (srv.price && typeof srv.price === 'string' && srv.price.includes('/')) {
+                        const pts = srv.price.split('/');
+                        fPrice = pts[0].trim() + ' FCFA';
+                        fUnit = '/' + pts[1].trim();
+                    } else if (srv.price && !isNaN(srv.price)) {
+                        fPrice = new Intl.NumberFormat('fr-FR').format(srv.price) + ' FCFA';
+                    } else if (srv.price) {
+                        fPrice = srv.price;
+                    }
+                    
+                    const title = srv.name || 'Service';
+                    const desc = srv.description || '';
+                    
+                    // Pre-select first service by default
+                    if (idx === 0) {
+                        document.getElementById('artisan-price-display').textContent = fPrice;
+                        currentSelectedService = title;
+                    }
+                    
+                    servicesEl.insertAdjacentHTML('beforeend', `
+                        <div class="service-item flex flex-col sm:flex-row justify-between items-start sm:items-center pb-4 border-b border-gray-100 gap-2 cursor-pointer hover:bg-blue-50 transition-all p-3 rounded-xl group ${idx === 0 ? 'bg-blue-50 border-primary ring-1 ring-primary/20' : ''}" onclick="selectService(this, '${title}', '${fPrice}')">
+                            <div>
+                                <h4 class="font-bold text-gray-800 group-hover:text-primary transition-colors">${title}</h4>
+                                <p class="text-sm text-gray-500 mt-1">${desc}</p>
+                            </div>
+                            <div class="sm:text-right shrink-0">
+                                <span class="block font-bold text-gray-900 text-lg">${fPrice}</span>
+                                <span class="text-xs text-gray-400">${fUnit}</span>
+                            </div>
+                        </div>
+                    `);
+                });
+            } else {
+                // Fallback to placeholder mapping
+                mapping.services.forEach((srv, idx) => {
+                    let fPrice = srv.price || 'Sur Devis';
+                    let fUnit = '';
+                    if (fPrice.includes('/')) {
+                        const pts = fPrice.split('/');
+                        fPrice = pts[0].trim();
+                        fUnit = '/' + pts[1].trim();
+                    }
+                    
+                    // Pre-select first service by default
+                    if (idx === 0 && (!data.services || data.services.length === 0)) {
+                        document.getElementById('artisan-price-display').textContent = fPrice;
+                        currentSelectedService = srv.title;
+                    }
+                    
+                    servicesEl.insertAdjacentHTML('beforeend', `
+                        <div class="service-item flex flex-col sm:flex-row justify-between items-start sm:items-center pb-4 border-b border-gray-100 gap-2 cursor-pointer hover:bg-blue-50 transition-all p-3 rounded-xl group ${idx === 0 ? 'bg-blue-50 border-primary ring-1 ring-primary/20' : ''}" onclick="selectService(this, '${srv.title}', '${fPrice}')">
+                            <div>
+                                <h4 class="font-bold text-gray-800 group-hover:text-primary transition-colors">${srv.title}</h4>
+                                <p class="text-sm text-gray-500 mt-1">${srv.desc}</p>
+                            </div>
+                            <div class="sm:text-right shrink-0">
+                                <span class="block font-bold text-gray-900 text-lg">${fPrice}</span>
+                                <span class="text-xs text-gray-400">${fUnit}</span>
+                            </div>
+                        </div>
+                    `);
+                });
+            }
+
+            // Inject Portfolio
+            const portfolioEl = document.getElementById('artisan-portfolio-list');
+            portfolioEl.innerHTML = '';
+            
+            if (data.portfolio && data.portfolio.length > 0) {
+                data.portfolio.forEach((item, idx) => {
+                    const imgUrl = item.url || item;
+                    const title = item.title || `Réalisation ${idx+1}`;
+                    portfolioEl.insertAdjacentHTML('beforeend', `
+                        <div class="group cursor-pointer">
+                            <div class="overflow-hidden rounded-lg shadow-sm mb-2">
+                                <img src="${imgUrl}" alt="${title}" class="w-full h-40 object-cover group-hover:scale-105 transition-smooth duration-300">
+                            </div>
+                            <h4 class="font-bold text-gray-900 text-sm group-hover:text-primary transition-smooth mt-1">${title}</h4>
+                        </div>
+                    `);
+                });
+            } else {
+                // Fallback to placeholder images
+                mapping.portfolio.forEach((item) => {
+                    const imgUrl = item.url || 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=400&q=80';
+                    const title = item.title || 'Travail réalisé';
+                    portfolioEl.insertAdjacentHTML('beforeend', `
+                        <div class="group cursor-pointer">
+                            <div class="overflow-hidden rounded-lg shadow-sm mb-2">
+                                <img src="${imgUrl}" alt="${title}" class="w-full h-40 object-cover group-hover:scale-105 transition-smooth duration-300">
+                            </div>
+                            <h4 class="font-bold text-gray-900 text-sm group-hover:text-primary transition-smooth">${title}</h4>
+                            <p class="text-xs text-gray-500 line-clamp-2 mt-1">Réalisation professionnelle.</p>
+                        </div>
+                    `);
+                });
+            }
+        }
+
+        function findBestMapping(jobName) {
+            const normalizedJob = (jobName || '').toLowerCase();
+            for (const [key, value] of Object.entries(jobDataMap)) {
+                if (normalizedJob.includes(key.toLowerCase())) return value;
+            }
+            return {
+                services: [
+                    { title: `Intervention ${jobName}`, desc: 'Déplacement et réalisation de la prestation principale.', price: '15 000 FCFA' },
+                    { title: 'Diagnostic & Conseil', desc: 'Analyse précise de votre besoin et devis détaillé.', price: '5 000 FCFA' },
+                    { title: 'Petits travaux', desc: 'Intervention rapide de moins d\'une heure.', price: '10 000 FCFA' },
+                    { title: 'Prestation sur mesure', desc: 'Projet complet nécessitant une étude personnalisée.', price: 'Sur Devis' }
+                ],
+                portfolio: [
+                    { title: 'Travail réalisé', url: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=400&q=80' },
+                    { title: 'Chantier en cours', url: 'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=400&q=80' }
+                ]
+            };
+        }
+
+        function selectService(element, title, price) {
+            document.querySelectorAll('.service-item').forEach(item => item.classList.remove('bg-blue-50', 'border-primary', 'ring-1', 'ring-primary/20'));
+            element.classList.add('bg-blue-50', 'border-primary', 'ring-1', 'ring-primary/20');
+            document.getElementById('artisan-price-display').textContent = price;
+            currentSelectedService = title;
+        }
+
+        function askQuestion() {
+            if (!AuthManager.requireAuth(null, 'login')) return;
+            window.location.href = 'dashboard-client.html#messages';
+        }
+
+        function goToBooking() {
+            if (!currentArtisanData) return;
+            const bookingData = {
+                artisanId: currentArtisanData.id,
+                service: currentSelectedService,
+                artisanName: currentArtisanData.name,
+                artisanJob: currentArtisanData.job,
+                artisanAvatar: currentArtisanData.avatar,
+                artisanPrice: document.getElementById('artisan-price-display').textContent
+            };
+            sessionStorage.setItem('current_booking', JSON.stringify(bookingData));
+            if (AuthManager.requireAuth('booking.html', 'register')) {
+                window.location.href = 'booking.html';
+            }
+        }
+
+        function handleHeartClick(element) {
+            if (!currentArtisanData) return;
+            const icon = element.querySelector('i');
+            icon.classList.toggle('fa-regular');
+            icon.classList.toggle('fa-solid');
+            element.classList.toggle('text-red-500');
+        }
+
+        // Mobile Menu Toggle
+        document.addEventListener('DOMContentLoaded', () => {
+            // Protection de la page
+            AuthManager.checkPageAccess();
+
+            const mobileBtn = document.getElementById('mobile-menu-btn');
+            const mobileMenu = document.getElementById('mobile-menu');
+            if (mobileBtn && mobileMenu) {
+                mobileBtn.addEventListener('click', () => {
+                    mobileMenu.classList.toggle('hidden');
+                });
+            }
+        });
+    </script>
+</body>
+</html>

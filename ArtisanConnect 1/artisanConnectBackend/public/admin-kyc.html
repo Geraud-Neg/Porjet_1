@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administration KYC - ArtisanConnect</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="js/tailwind-config.js"></script>
+    <style type="text/tailwindcss">
+        html { scroll-behavior: smooth; }
+        body { background-color: theme('colors.background'); }
+        .transition-smooth { transition: all 0.3s ease-in-out; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: theme('colors.gray.300'); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: theme('colors.primary.DEFAULT'); }
+        .btn-primary { @apply bg-primary hover:bg-primary-dark text-white font-medium py-2 px-4 rounded transition-smooth shadow-sm; }
+        .btn-secondary { @apply bg-secondary hover:bg-secondary-dark text-white font-medium py-2 px-4 rounded transition-smooth shadow-sm; }
+        .btn-danger { @apply bg-red-500 hover:bg-red-600 text-white font-medium py-2 px-4 rounded transition-smooth shadow-sm; }
+        .nav-item.active { @apply bg-gray-900 border-l-4 border-primary text-white; }
+        .nav-item { @apply flex items-center px-4 py-3 text-gray-400 border-l-4 border-transparent hover:bg-gray-800 hover:text-white transition-smooth font-medium; }
+    </style>
+</head>
+<body class="font-sans text-text antialiased bg-gray-100 h-screen flex overflow-hidden">
+
+    <!-- Admin Sidebar -->
+    <aside class="w-64 bg-gray-900 hidden md:flex flex-col flex-shrink-0 relative z-20 text-white shadow-xl">
+        <div class="h-20 flex items-center px-6 border-b border-gray-800">
+            <span class="text-white text-xl font-bold font-poppins"><i class="fa-solid fa-hammer mr-2 text-primary"></i>ArtisanAdmin</span>
+        </div>
+        
+        <div class="py-4 flex-1 overflow-y-auto space-y-1">
+            <p class="px-6 text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Général</p>
+            <a href="#" id="nav-overview" class="nav-item">
+                <i class="fa-solid fa-chart-pie w-6 text-center mr-2"></i> Vue d'ensemble
+            </a>
+            <a href="#" id="nav-users" class="nav-item">
+                <i class="fa-solid fa-users w-6 text-center mr-2"></i> Utilisateurs
+            </a>
+            
+            <p class="px-6 text-xs font-bold text-gray-500 uppercase tracking-wider mt-6 mb-2">Vérifications</p>
+            <a href="#" id="nav-kyc" class="nav-item active flex justify-between">
+                <div><i class="fa-solid fa-shield-halved w-6 text-center mr-2 text-primary"></i> Dossiers KYC</div>
+                <span class="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">3</span>
+            </a>
+            <a href="#" id="nav-withdrawals" class="nav-item">
+                <i class="fa-solid fa-money-bill-transfer w-6 text-center mr-2"></i> Retraits
+            </a>
+            
+            <p class="px-6 text-xs font-bold text-gray-500 uppercase tracking-wider mt-6 mb-2">Système</p>
+            <a href="#" id="nav-settings" class="nav-item">
+                <i class="fa-solid fa-gear w-6 text-center mr-2"></i> Paramètres
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content wrapper -->
+    <div class="flex-1 flex flex-col h-screen overflow-hidden bg-gray-50">
+        
+        <!-- Top Navbar -->
+        <header class="h-20 bg-white shadow-sm flex items-center justify-between px-4 sm:px-6 z-10">
+            <div class="flex items-center">
+                <h2 id="page-title" class="text-xl font-bold text-gray-900 font-poppins">Validation KYC & Attribution de Badges</h2>
+            </div>
+            <div class="flex items-center space-x-4">
+                <div class="bg-gray-100 rounded-full p-2 text-gray-600">
+                    <i class="fa-solid fa-user-shield"></i>
+                </div>
+            </div>
+        </header>
+
+        <!-- Page Content -->
+        <main class="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-8">
+            
+            <!-- SECTION: VUE D'ENSEMBLE -->
+            <div id="section-overview" class="admin-section hidden">
+                <div class="bg-white p-8 rounded-card shadow-sm border border-gray-100 text-center flex flex-col items-center justify-center h-96">
+                    <div class="w-20 h-20 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center mb-6">
+                        <i class="fa-solid fa-chart-line text-3xl"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold text-gray-900 mb-2">Vue d'ensemble du système</h3>
+                    <p class="text-gray-500 max-w-md">Les statistiques globales (réservations, chiffre d'affaires, nouveaux inscrits) seront affichées ici prochainement.</p>
+                </div>
+            </div>
+
+            <!-- SECTION: UTILISATEURS -->
+            <div id="section-users" class="admin-section hidden">
+                <div class="bg-white p-8 rounded-card shadow-sm border border-gray-100 text-center flex flex-col items-center justify-center h-96">
+                    <div class="w-20 h-20 bg-indigo-50 text-indigo-500 rounded-full flex items-center justify-center mb-6">
+                        <i class="fa-solid fa-users text-3xl"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold text-gray-900 mb-2">Gestion des Utilisateurs</h3>
+                    <p class="text-gray-500 max-w-md">La liste complète des clients et artisans, ainsi que les options de bannissement et modification seront disponibles ici.</p>
+                </div>
+            </div>
+
+            <!-- SECTION: KYC (Contenu Actuel) -->
+            <div id="section-kyc" class="admin-section">
+                <!-- Cards summary -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-card shadow-sm border border-gray-100 border-l-4 border-l-primary">
+                        <h3 class="text-gray-500 text-sm font-medium mb-1">En attente Niveau 1 (Identité)</h3>
+                        <p class="text-3xl font-bold text-gray-900">2</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-card shadow-sm border border-gray-100 border-l-4 border-l-secondary">
+                        <h3 class="text-gray-500 text-sm font-medium mb-1">En attente Niveau 2 (Compétence)</h3>
+                        <p class="text-3xl font-bold text-gray-900">1</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-card shadow-sm border border-gray-100 border-l-4 border-l-green-500">
+                        <h3 class="text-gray-500 text-sm font-medium mb-1">Dossiers validés aujourd'hui</h3>
+                        <p class="text-3xl font-bold text-gray-900">5</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-8">
+                    
+                    <!-- Attribution Badge Niveau 1 -->
+                    <div class="bg-white rounded-card shadow-sm border border-gray-100 overflow-hidden">
+                        <div class="bg-gray-50 px-6 py-4 border-b border-gray-100 flex justify-between items-center">
+                            <h2 class="text-lg font-bold text-gray-900 font-poppins"><i class="fa-solid fa-id-card text-primary mr-2"></i>En attente: Badge Niveau 1</h2>
+                            <span class="text-xs text-gray-500 font-medium">Inscription. Simplifiée / Standard</span>
+                        </div>
+                        <div class="p-0">
+                            <!-- Item 1 -->
+                            <div class="p-6 border-b border-gray-100">
+                                <div class="flex justify-between items-start mb-4">
+                                    <div>
+                                        <h3 class="text-md font-bold text-gray-900">Kofi Mensah</h3>
+                                        <p class="text-sm text-gray-500">Menuisier • Fidjrossè • +229 01 02 03 04 05</p>
+                                        <span class="inline-block mt-2 bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded border border-yellow-200">Inscription Simplifiée</span>
+                                    </div>
+                                    <span class="text-xs text-gray-400">Soumis il y a 2h</span>
+                                </div>
+                                <div class="bg-gray-50 p-3 rounded text-sm text-gray-600 mb-4 border border-gray-200">
+                                    <i class="fa-solid fa-circle-info text-blue-500 mr-2"></i>L'artisan a déclaré ne pas posséder de documents professionnels. Seules les informations basiques sont fournies.
+                                </div>
+                                <div class="flex space-x-3">
+                                    <button class="btn-primary py-1.5 text-sm"><i class="fa-solid fa-check mr-2"></i>Attribuer Badge N1 (Artisan Quartier)</button>
+                                    <button class="btn-danger py-1.5 text-sm"><i class="fa-solid fa-xmark mr-2"></i>Refuser</button>
+                                </div>
+                            </div>
+
+                            <!-- Item 2 -->
+                            <div class="p-6">
+                                <div class="flex justify-between items-start mb-4">
+                                    <div>
+                                        <h3 class="text-md font-bold text-gray-900">Aminata Sow</h3>
+                                        <p class="text-sm text-gray-500">Électricienne • Akpakpa • aminata@email.com</p>
+                                        <span class="inline-block mt-2 bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded border border-blue-200">Inscription Standard (Documents)</span>
+                                    </div>
+                                    <span class="text-xs text-gray-400">Soumis il y a 5h</span>
+                                </div>
+                                
+                                <div class="flex space-x-4 mb-4">
+                                    <div class="border border-gray-200 rounded p-2 flex items-center bg-gray-50 cursor-pointer hover:border-primary">
+                                        <i class="fa-solid fa-file-pdf text-red-500 text-2xl mr-3"></i>
+                                        <div>
+                                            <p class="text-xs font-bold">CNI_Recto_Verso.pdf</p>
+                                            <p class="text-xs text-gray-500">1.2 MB</p>
+                                        </div>
+                                    </div>
+                                    <div class="border border-gray-200 rounded p-2 flex items-center bg-gray-50 cursor-pointer hover:border-primary">
+                                        <i class="fa-solid fa-file-image text-blue-500 text-2xl mr-3"></i>
+                                        <div>
+                                            <p class="text-xs font-bold">Certificat_Metier.jpg</p>
+                                            <p class="text-xs text-gray-500">800 KB</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex space-x-3">
+                                    <button class="btn-primary py-1.5 text-sm"><i class="fa-solid fa-check mr-2"></i>Attribuer Badge N1</button>
+                                    <button class="btn-outline border-2 border-primary text-primary hover:bg-primary hover:text-white font-medium py-1.5 px-4 rounded transition-smooth text-sm"><i class="fa-regular fa-envelope mr-2"></i>Demander pièces complémentaires</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Attribution Badge Niveau 2 -->
+                    <div class="bg-white rounded-card shadow-sm border border-gray-100 overflow-hidden">
+                        <div class="bg-orange-50 px-6 py-4 border-b border-orange-100 flex justify-between items-center">
+                            <h2 class="text-lg font-bold text-gray-900 font-poppins"><i class="fa-solid fa-medal text-secondary mr-2"></i>En attente: Badge Niveau 2</h2>
+                            <span class="text-xs text-gray-500 font-medium">Preuves de Compétence</span>
+                        </div>
+                        <div class="p-6">
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <h3 class="text-md font-bold text-gray-900">Marc Dubois</h3>
+                                    <p class="text-sm text-gray-500 mb-1">Plombier Chauffagiste</p>
+                                    <span class="bg-gray-100 text-gray-600 text-xs px-2 py-0.5 rounded border border-gray-200"><i class="fa-solid fa-check-circle text-green-500 mr-1"></i>Déjà Niveau 1</span>
+                                </div>
+                                <span class="text-xs text-gray-400">Soumis hier</span>
+                            </div>
+                            
+                            <h4 class="text-sm font-bold text-gray-700 mb-2 mt-4 border-b pb-1">Preuve 1: Photos chantiers</h4>
+                            <div class="flex space-x-2 mb-4 overflow-x-auto pb-2">
+                                <img src="https://images.unsplash.com/photo-1584622650111-993a426fbf0a?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80" class="w-16 h-16 object-cover rounded shadow-sm cursor-zoom-in">
+                                <img src="https://images.unsplash.com/photo-1621905252507-b35492cc74b4?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80" class="w-16 h-16 object-cover rounded shadow-sm cursor-zoom-in">
+                            </div>
+
+                            <h4 class="text-sm font-bold text-gray-700 mb-2 border-b pb-1">Preuve 2: Description détaillée</h4>
+                            <div class="bg-gray-50 p-3 rounded border border-gray-200 mb-6 text-sm text-gray-700 italic">
+                                "Rénovation complète des canalisations d'un immeuble de 3 étages à Haie Vive. J'ai coordonné une équipe de 2 apprentis. Les travaux ont duré 2 semaines. Le propriétaire M. Kaba (+229 000000) était très satisfait de la rapidité malgré les contraintes d'eau."
+                            </div>
+
+                            <div class="flex flex-col space-y-3">
+                                <button class="btn-secondary py-2 text-sm w-full"><i class="fa-solid fa-gem mr-2"></i>Attribuer Badge Niveau 2 (Artisan Confirmé)</button>
+                                <button class="btn-outline border border-red-500 text-red-500 py-2 px-4 rounded font-medium hover:bg-red-50 hover:text-red-600 text-sm w-full"><i class="fa-solid fa-ban mr-2"></i>Preuves insuffisantes (Notifier l'artisan)</button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div> <!-- End Section KYC -->
+
+            <!-- SECTION: RETRAITS -->
+            <div id="section-withdrawals" class="admin-section hidden">
+                <div class="bg-white p-8 rounded-card shadow-sm border border-gray-100 text-center flex flex-col items-center justify-center h-96">
+                    <div class="w-20 h-20 bg-green-50 text-green-500 rounded-full flex items-center justify-center mb-6">
+                        <i class="fa-solid fa-money-bill-transfer text-3xl"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold text-gray-900 mb-2">Demandes de Retrait</h3>
+                    <p class="text-gray-500 max-w-md">Gérez les demandes de transfert de fonds des artisans vers leurs comptes Mobile Money ici.</p>
+                </div>
+            </div>
+
+            <!-- SECTION: PARAMETRES -->
+            <div id="section-settings" class="admin-section hidden">
+                <div class="bg-white p-8 rounded-card shadow-sm border border-gray-100 text-center flex flex-col items-center justify-center h-96">
+                    <div class="w-20 h-20 bg-gray-100 text-gray-600 rounded-full flex items-center justify-center mb-6">
+                        <i class="fa-solid fa-gear text-3xl"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold text-gray-900 mb-2">Paramètres de la plateforme</h3>
+                    <p class="text-gray-500 max-w-md">Configurez les frais de service, les pourcentages de commission, et autres options globales du système.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const sections = {
+                'nav-overview': { id: 'section-overview', title: "Vue d'ensemble" },
+                'nav-users': { id: 'section-users', title: "Gestion des Utilisateurs" },
+                'nav-kyc': { id: 'section-kyc', title: "Validation KYC & Attribution de Badges" },
+                'nav-withdrawals': { id: 'section-withdrawals', title: "Demandes de Retraits" },
+                'nav-settings': { id: 'section-settings', title: "Paramètres Système" }
+            };
+
+            const pageTitle = document.getElementById('page-title');
+            
+            for (const navId in sections) {
+                const navItem = document.getElementById(navId);
+                if (navItem) {
+                    navItem.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        
+                        // Hide all sections
+                        document.querySelectorAll('.admin-section').forEach(sec => sec.classList.add('hidden'));
+                        
+                        // Remove active class from all nav items
+                        document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+
+                        // Show target section
+                        const targetSection = document.getElementById(sections[navId].id);
+                        if(targetSection) targetSection.classList.remove('hidden');
+                        
+                        // Set active class
+                        navItem.classList.add('active');
+                        
+                        // Update title
+                        if(pageTitle) pageTitle.textContent = sections[navId].title;
+                    });
+                }
+            }
+        });
+    </script>
+</body>
+</html>

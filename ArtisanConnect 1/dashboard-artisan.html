@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tableau de bord Artisan - ArtisanConnect</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="js/tailwind-config.js"></script>
+    <script src="js/auth-v2.js?v=4"></script>
+    <script src="js/auth-modal-shared.js?v=4"></script>
+    <script src="js/booking-manager.js"></script>
+    <style type="text/tailwindcss">
+        html { scroll-behavior: smooth; }
+        body { background-color: theme('colors.background'); }
+        .transition-smooth { transition: all 0.3s ease-in-out; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: theme('colors.gray.300'); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: theme('colors.primary.DEFAULT'); }
+        .input-field { @apply w-full px-4 py-3 rounded-card border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-smooth; }
+        .btn-primary { @apply bg-primary hover:bg-primary-dark text-white font-medium py-3 px-6 rounded-btn transition-smooth transform hover:-translate-y-1 shadow-card hover:shadow-hover; }
+        .btn-secondary { @apply bg-secondary hover:bg-secondary-dark text-white font-medium py-3 px-6 rounded-btn transition-smooth transform hover:-translate-y-1 shadow-card hover:shadow-hover; }
+        .btn-outline { @apply border-2 border-primary text-primary hover:bg-primary hover:text-white font-medium py-3 px-6 rounded-btn transition-smooth; }
+        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-10px); } 100% { transform: translateY(0px); } }
+        .animate-float { animation: float 4s ease-in-out infinite; }
+        .nav-item.active {
+            @apply bg-primary text-white;
+        }
+        .nav-item {
+            @apply flex items-center px-4 py-3 rounded-lg text-gray-600 hover:bg-gray-100 transition-smooth font-medium;
+        }
+    </style>
+</head>
+<body class="font-sans text-text antialiased bg-gray-50 h-screen flex overflow-hidden">
+
+    <!-- Sidebar Overlay -->
+    <div class="fixed inset-0 bg-black bg-opacity-50 z-20 hidden md:hidden" id="sidebar-overlay"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="w-64 bg-white border-r border-gray-200 flex flex-col flex-shrink-0 fixed inset-y-0 left-0 z-30 transform -translate-x-full transition-transform duration-300 md:relative md:translate-x-0">
+        <div class="h-24 flex items-center justify-between px-6 border-b border-gray-100">
+            <span class="text-primary text-2xl font-bold font-outfit"><i class="fa-solid fa-hammer mr-2 text-secondary"></i>ArtisanConnect</span>
+            <button class="md:hidden text-gray-500 hover:text-red-500" id="close-sidebar-btn">
+                <i class="fa-solid fa-times text-xl"></i>
+            </button>
+        </div>
+        
+        <div class="p-4 flex-1 overflow-y-auto space-y-2">
+            <a href="#" onclick="switchTab('overview', this)" class="nav-item active">
+                <i class="fa-solid fa-shapes w-6 text-center mr-2"></i> Tableau de bord
+            </a>
+            <a href="#" onclick="switchTab('bookings', this)" class="nav-item">
+                <i class="fa-regular fa-calendar-check w-6 text-center mr-2"></i> Réservations
+            </a>
+            <a href="#" onclick="switchTab('wallet', this)" class="nav-item">
+                <i class="fa-solid fa-wallet w-6 text-center mr-2"></i> Portefeuille
+            </a>
+            <a href="#" onclick="switchTab('messages', this)" class="nav-item flex justify-between items-center group">
+                <div class="flex items-center">
+                    <i class="fa-regular fa-message w-6 text-center mr-2"></i> Messages
+                </div>
+                <span class="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full animate-bounce">2</span>
+            </a>
+            
+            <hr class="border-gray-200 my-4">
+            <h4 class="text-xs font-bold text-gray-400 uppercase tracking-wider px-4 mb-2">Paramètres</h4>
+            
+            <a href="#" onclick="switchTab('profile', this)" class="nav-item">
+                <i class="fa-solid fa-gear w-6 text-center mr-2"></i> Gérer mon Profil
+            </a>
+            <a href="#" onclick="viewPublicProfile()" class="nav-item">
+                <i class="fa-regular fa-user w-6 text-center mr-2"></i> Voir Profil Public
+            </a>
+        </div>
+        
+        <div class="p-4 border-t border-gray-200">
+            <a href="#" onclick="AuthManager.logout(); return false;" class="nav-item hover:text-red-500 hover:bg-red-50">
+                <i class="fa-solid fa-arrow-right-from-bracket w-6 text-center mr-2"></i> Déconnexion
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content wrapper -->
+    <div class="flex-1 flex flex-col h-screen overflow-hidden">
+        
+        <!-- Top Navbar -->
+        <header class="h-20 bg-white border-b border-gray-200 flex items-center justify-between px-4 sm:px-6 z-10 w-full">
+            <div class="flex items-center">
+                <button class="md:hidden text-gray-500 focus:outline-none mr-4" id="open-sidebar-btn">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+                <div class="relative hidden sm:block">
+                    <i class="fa-solid fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                    <input type="text" placeholder="Rechercher une réservation..." class="pl-10 pr-4 py-2 border border-gray-200 rounded-full focus:outline-none focus:border-primary text-sm w-64 bg-gray-50 focus:bg-white transition-smooth">
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-6">
+                <button class="relative text-gray-500 hover:text-primary transition-smooth">
+                    <i class="fa-regular fa-bell text-xl"></i>
+                    <span class="absolute top-0 right-0 -mt-1 -mr-1 bg-red-500 w-2.5 h-2.5 rounded-full border-2 border-white"></span>
+                </button>
+                
+                <div class="flex items-center space-x-3 cursor-pointer pl-4 border-l border-gray-200">
+                    <img src="https://ui-avatars.com/api/?name=Artisan&background=random" id="user-avatar" onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name=Artisan&background=random';" alt="Avatar" class="w-10 h-10 rounded-full object-cover border border-gray-200 p-0.5">
+                    <div class="hidden sm:block text-sm">
+                        <p class="font-bold text-gray-900" id="user-name-display">Chargement...</p>
+                        <p class="text-xs text-green-500 font-medium whitespace-nowrap"><i class="fa-solid fa-circle text-[8px] mr-1 relative -top-[1px]"></i>En ligne / Dispo</p>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Page Content -->
+        <main class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50 p-4 sm:p-6 lg:p-8">
+            
+            <!-- Tab: Overview -->
+            <div id="section-overview" class="dashboard-section">
+                <h1 class="text-3xl font-bold font-outfit text-gray-900 mb-8" id="welcome-message">Bonjour 👋</h1>
+
+                <!-- KYC Badge Banner -->
+                <div class="mb-8 bg-blue-50 border border-blue-100 rounded-card p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between shadow-sm relative overflow-hidden">
+                    <div class="absolute -right-10 -top-10 text-blue-200 opacity-40 z-0">
+                        <i class="fa-solid fa-certificate text-9xl"></i>
+                    </div>
+                    <div class="flex items-start sm:items-center relative z-10">
+                        <div class="flex-shrink-0 mr-4">
+                            <div class="w-14 h-14 bg-white rounded-full flex items-center justify-center border-4 border-blue-500 shadow-sm">
+                                <i class="fa-solid fa-medal text-2xl text-blue-500"></i>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex items-center mb-1">
+                                <h2 class="text-lg font-bold text-gray-900 font-outfit">Artisan de Quartier</h2>
+                                <span class="ml-3 bg-blue-100/50 text-blue-700 text-[10px] font-bold px-2 py-0.5 rounded-full border border-blue-200 uppercase tracking-widest">Badge Niveau 1</span>
+                            </div>
+                            <p class="text-sm text-gray-600">Votre identité est vérifiée. Fournissez des preuves de compétence pour débloquer plus de visibilité.</p>
+                        </div>
+                    </div>
+                    <div class="mt-4 sm:mt-0 relative z-10 w-full sm:w-auto">
+                        <button onclick="switchTab('profile')" class="btn-primary py-2 px-4 shadow-none w-full sm:w-auto flex justify-center items-center font-bold text-sm bg-blue-600 hover:bg-blue-700">
+                            <i class="fa-solid fa-arrow-up text-xs mr-2"></i>Devenir Confirmé
+                        </button>
+                    </div>
+                </div>
+
+                <!-- KPIs -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <!-- Card 1 -->
+                    <div class="bg-white rounded-card p-6 border border-gray-100 shadow-premium">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 bg-blue-50 text-primary rounded-lg flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-calendar-check"></i>
+                            </div>
+                        </div>
+                        <h3 class="text-gray-500 text-sm font-medium">Prestations à venir</h3>
+                        <p class="text-2xl font-bold text-gray-900" id="stat-upcoming">0</p>
+                    </div>
+                    
+                    <!-- Card 2 -->
+                    <div class="bg-white rounded-card p-6 border border-gray-100 shadow-premium">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 bg-green-50 text-green-500 rounded-lg flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-wallet"></i>
+                            </div>
+                        </div>
+                        <h3 class="text-gray-500 text-sm font-medium">Gains cumulés</h3>
+                        <p class="text-2xl font-bold text-gray-900" id="stat-earnings">0 FCFA</p>
+                    </div>
+
+                    <!-- Card 3 -->
+                    <div class="bg-white rounded-card p-6 border border-gray-100 shadow-premium">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 bg-yellow-50 text-yellow-500 rounded-lg flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-star"></i>
+                            </div>
+                        </div>
+                        <h3 class="text-gray-500 text-sm font-medium">Note moyenne</h3>
+                        <p class="text-2xl font-bold text-gray-900">4.9 <span class="text-sm font-normal text-gray-400">/ 5</span></p>
+                    </div>
+
+                    <!-- Card 4 -->
+                    <div class="bg-white rounded-card p-6 border border-gray-100 shadow-premium">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 bg-orange-50 text-secondary rounded-lg flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-eye"></i>
+                            </div>
+                        </div>
+                        <h3 class="text-gray-500 text-sm font-medium">Vues du profil</h3>
+                        <p class="text-2xl font-bold text-gray-900">314</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Réservations Récentes list -->
+                    <div class="lg:col-span-2 bg-white border border-gray-100 rounded-card shadow-sm overflow-hidden">
+                        <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
+                            <h2 class="text-lg font-bold text-gray-900 font-poppins">Activités récentes</h2>
+                            <button onclick="switchTab('bookings')" class="text-sm text-primary font-medium hover:underline">Voir tout</button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <tbody class="text-sm" id="recent-bookings-body">
+                                    <!-- Dynamic rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <!-- Wallet Widget -->
+                    <div class="bg-gradient-to-br from-primary to-primary-dark rounded-card p-6 text-white shadow-md relative overflow-hidden">
+                        <i class="fa-solid fa-wallet absolute -bottom-4 -right-4 text-white opacity-10 text-8xl"></i>
+                        <h3 class="text-sm font-medium mb-1 opacity-80">Solde disponible</h3>
+                        <p class="text-3xl font-bold font-poppins mb-6" id="wallet-balance">0 <span class="text-lg font-normal">FCFA</span></p>
+                        <button onclick="switchTab('wallet')" class="w-full bg-white text-primary font-bold py-2.5 rounded-lg hover:bg-gray-50 transition-smooth text-sm shadow-sm">
+                            Retirer vers Mobile Money
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Bookings -->
+            <div id="section-bookings" class="dashboard-section hidden">
+                <h1 class="text-3xl font-bold font-outfit text-gray-900 mb-8">Toutes les réservations</h1>
+                <div class="bg-white border border-gray-100 rounded-card shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50 text-gray-500 text-xs uppercase tracking-wider">
+                                    <th class="px-6 py-4 font-medium">Client</th>
+                                    <th class="px-6 py-4 font-medium">Service</th>
+                                    <th class="px-6 py-4 font-medium">Date & Heure</th>
+                                    <th class="px-6 py-4 font-medium">Statut</th>
+                                    <th class="px-6 py-4 font-medium text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-sm" id="all-bookings-body">
+                                <!-- Dynamic rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Wallet -->
+            <div id="section-wallet" class="dashboard-section hidden h-full">
+                <div class="max-w-4xl mx-auto">
+                    <div class="bg-white border border-gray-100 rounded-card shadow-sm p-8 mb-8">
+                        <div class="flex flex-col md:flex-row justify-between items-center">
+                            <div class="text-center md:text-left mb-6 md:mb-0">
+                                <h3 class="text-gray-500 text-sm mb-1 uppercase tracking-wider font-bold">Total des gains</h3>
+                                <p class="text-4xl font-bold text-gray-900 font-poppins" id="wallet-total-earnings">0 FCFA</p>
+                            </div>
+                            <button class="bg-primary hover:bg-primary-dark text-white font-bold py-4 px-8 rounded-2xl shadow-lg transition-smooth transform hover:scale-105">
+                                <i class="fa-solid fa-money-bill-transfer mr-2"></i> Effectuer un retrait
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <h4 class="text-lg font-bold text-gray-900 mb-4 font-poppins">Historique des transactions</h4>
+                    <div class="bg-white border border-gray-100 rounded-card shadow-sm overflow-hidden">
+                        <div id="transactions-list" class="divide-y divide-gray-50">
+                            <!-- Transactions will be here -->
+                            <div class="p-8 text-center text-gray-400 italic">Aucune transaction pour le moment.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Messages -->
+            <div id="section-messages" class="dashboard-section hidden h-full -m-4 sm:-m-6 lg:-m-8">
+                <div class="flex h-full bg-white">
+                    <!-- Conversations Sidebar -->
+                    <div class="w-80 border-r border-gray-100 flex flex-col">
+                        <div class="p-6 border-b border-gray-100 bg-gray-50/50">
+                            <h3 class="text-lg font-bold text-gray-900 font-outfit">Vos Clients</h3>
+                        </div>
+                        <div class="divide-y divide-gray-50 overflow-y-auto" id="conversations-list">
+                            <!-- Sarah K. (Client) -->
+                            <div class="p-4 hover:bg-blue-50 cursor-pointer transition-smooth border-l-4 border-primary bg-blue-50/30" onclick="selectConversation('Sarah K.', this)">
+                                <div class="flex items-center">
+                                    <div class="w-10 h-10 rounded-full bg-blue-100 text-primary flex items-center justify-center font-bold mr-3">SK</div>
+                                    <div class="flex-1 overflow-hidden">
+                                        <div class="flex justify-between items-center">
+                                            <h4 class="font-bold text-sm text-gray-900">Sarah K.</h4>
+                                            <span class="text-[10px] text-gray-400">14:05</span>
+                                        </div>
+                                        <p class="text-xs text-primary font-medium truncate">Merci, j'attends votre arrivée à 14h.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Chat Area -->
+                    <div class="flex-1 flex flex-col bg-gray-50/30">
+                        <div class="p-4 border-b border-gray-100 bg-white flex items-center">
+                            <h4 class="font-bold text-gray-900" id="chat-with-name">Discussion avec Sarah K.</h4>
+                        </div>
+                        <div class="flex-1 p-6 space-y-4 overflow-y-auto" id="chat-messages-container">
+                            <div class="flex justify-start">
+                                <div class="bg-white border border-gray-100 p-3 rounded-2xl rounded-tl-none max-w-[80%] text-sm shadow-sm">
+                                    Bonjour ! J'ai bien reçu votre acompte de 7.500 FCFA. Je serai là demain à 14h pour la climatisation.
+                                </div>
+                            </div>
+                            <div class="flex justify-end">
+                                <div class="bg-primary text-white p-3 rounded-2xl rounded-tr-none max-w-[80%] text-sm shadow-sm">
+                                    Merci, j'attends votre arrivée à 14h.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-4 bg-white border-t border-gray-100">
+                            <div class="flex space-x-2">
+                                <input type="text" id="chat-input" placeholder="Écrire votre réponse..." class="flex-1 px-4 py-2 bg-gray-50 rounded-full border border-gray-100 focus:outline-none focus:ring-1 focus:ring-primary text-sm" onkeypress="if(event.key === 'Enter') sendMessage()">
+                                <button onclick="sendMessage()" class="w-10 h-10 bg-primary text-white rounded-full flex items-center justify-center hover:bg-primary-dark transition-smooth">
+                                    <i class="fa-solid fa-paper-plane"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Profile Settings -->
+            <div id="section-profile" class="dashboard-section hidden h-full">
+                <div class="max-w-2xl mx-auto">
+                    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                        <div class="p-8 border-b border-gray-50 text-center">
+                            <div class="relative inline-block mb-6">
+                                <img src="https://ui-avatars.com/api/?name=Artisan" id="profile-preview" class="w-24 h-24 rounded-full object-cover border-4 border-white shadow-md">
+                                <label for="photo-upload" class="absolute bottom-0 right-0 bg-primary text-white w-8 h-8 rounded-full flex items-center justify-center cursor-pointer hover:bg-primary-dark shadow-sm transition-all border-2 border-white">
+                                    <i class="fa-solid fa-camera text-xs"></i>
+                                    <input type="file" id="photo-upload" class="hidden" accept="image/*" onchange="handlePhotoUpload(this)">
+                                </label>
+                            </div>
+                            <h2 class="text-2xl font-bold text-gray-900 font-outfit" id="profile-name">Nom de l'Artisan</h2>
+                            <p class="text-gray-500" id="profile-email">artisan@email.com</p>
+                        </div>
+                        <div class="p-8 space-y-6">
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">Prestation principale (Métier)</label>
+                                <input type="text" id="profile-job" placeholder="Ex: Plombier, Électricien..." class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">Localisation</label>
+                                <input type="text" id="profile-location" placeholder="Ex: Cotonou, Calavi..." class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">À propos de moi</label>
+                                <textarea id="profile-about" rows="4" placeholder="Décrivez votre expérience et vos services..." class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">Disponibilité</label>
+                                <div class="flex items-center p-3 bg-green-50 text-green-700 rounded-xl border border-green-100">
+                                    <div class="w-2 h-2 bg-green-500 rounded-full mr-3 animate-pulse"></div>
+                                    <span class="text-sm font-medium">Vous êtes actuellement visible sur la plateforme</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Services section -->
+                            <div class="pt-4 border-t border-gray-100">
+                                <div class="flex justify-between items-center mb-4">
+                                    <label class="block text-sm font-bold text-gray-700">Mes Prestations & Tarifs</label>
+                                    <button type="button" onclick="addServiceField()" class="text-xs bg-primary/10 text-primary px-3 py-1.5 rounded-lg font-bold hover:bg-primary/20 transition-smooth">
+                                        <i class="fa-solid fa-plus mr-1"></i>Ajouter
+                                    </button>
+                                </div>
+                                <div id="services-container" class="space-y-4">
+                                    <!-- Dynamic service fields will be appended here -->
+                                </div>
+                            </div>
+                            <!-- Portfolio section -->
+                            <div class="pt-4 border-t border-gray-100">
+                                <div class="flex justify-between items-center mb-4">
+                                    <label class="block text-sm font-bold text-gray-700">Mon Portfolio (Réalisations)</label>
+                                </div>
+                                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mb-4" id="portfolio-preview-container">
+                                    <!-- Dynamic thumbnails -->
+                                </div>
+                                <div class="relative">
+                                    <input type="file" id="portfolio-upload" class="hidden" accept="image/*" multiple onchange="handlePortfolioUpload(this)">
+                                    <label for="portfolio-upload" class="w-full border-2 border-dashed border-gray-300 rounded-xl p-6 flex flex-col items-center justify-center cursor-pointer hover:border-primary hover:bg-primary/5 transition-smooth text-gray-500">
+                                        <i class="fa-solid fa-cloud-arrow-up text-3xl mb-2 text-primary"></i>
+                                        <span class="text-sm font-bold text-gray-700">Ajouter des photos</span>
+                                        <span class="text-xs text-gray-400 mt-1">PNG, JPG (Max 5MB)</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <button id="btn-save-profile" onclick="saveProfile()" class="w-full btn-primary py-4 flex justify-center items-center">
+                                <span id="btn-save-text">Enregistrer les modifications</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let currentUser = null;
+
+        async function initDashboard() {
+            if (!AuthManager.checkPageAccess()) return;
+            
+            currentUser = AuthManager.getCurrentUser();
+
+            // Sync with server
+            currentUser = await AuthManager.refreshCurrentUser();
+            
+            updateUI();
+            renderBookings();
+            
+            // Check for hash to switch tab
+            const hash = window.location.hash.replace('#', '');
+            if (hash && document.getElementById('section-' + hash)) {
+                switchTab(hash);
+            }
+        }
+
+        function updateUI() {
+            if (!currentUser) return;
+            
+            // Populate user info
+            document.getElementById('user-name-display').textContent = currentUser.name;
+            document.getElementById('welcome-message').textContent = `Bonjour ${currentUser.name.split(' ')[0]} 👋`;
+            document.getElementById('profile-name').textContent = currentUser.name;
+            document.getElementById('profile-email').textContent = currentUser.email;
+            
+            // Populate profile fields
+            document.getElementById('profile-job').value = currentUser.job || "";
+            document.getElementById('profile-location').value = currentUser.location || "";
+            document.getElementById('profile-about').value = currentUser.about || "";
+
+            // Avatar persistence
+            const avatarImg = currentUser.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser.name)}&background=random`;
+            document.getElementById('user-avatar').src = avatarImg;
+            document.getElementById('profile-preview').src = avatarImg;
+            
+            // Add fallback onerror handler
+            document.getElementById('profile-preview').onerror = function() {
+                this.onerror = null;
+                this.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser.name)}&background=random`;
+            };
+
+            // Populate services
+            const container = document.getElementById('services-container');
+            if (container) {
+                container.innerHTML = '';
+                if (currentUser.services && currentUser.services.length > 0) {
+                    currentUser.services.forEach(srv => addServiceField(srv.name, srv.price, srv.description));
+                } else {
+                    addServiceField(); // empty row by default
+                }
+            }
+
+            // Populate portfolio
+            const portfolioContainer = document.getElementById('portfolio-preview-container');
+            if (portfolioContainer) {
+                portfolioContainer.innerHTML = '';
+                if (currentUser.portfolio && currentUser.portfolio.length > 0) {
+                    currentUser.portfolio.forEach((imgUrl, index) => {
+                        portfolioContainer.innerHTML += `
+                            <div class="relative group rounded-xl overflow-hidden shadow-sm h-24 border border-gray-200">
+                                <img src="${imgUrl}" class="w-full h-full object-cover">
+                            </div>
+                        `;
+                    });
+                } else {
+                    portfolioContainer.innerHTML = `<div class="col-span-full text-center text-sm text-gray-400 py-2">Aucune photo dans votre portfolio</div>`;
+                }
+            }
+        }
+
+        async function handlePortfolioUpload(input) {
+            if (input.files && input.files.length > 0) {
+                const formData = new FormData();
+                for (let i = 0; i < input.files.length; i++) {
+                    formData.append('portfolio_images[]', input.files[i]);
+                }
+                
+                // Show loading
+                const btn = document.getElementById('btn-save-profile');
+                const originalText = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-circle-notch animate-spin mr-2"></i> Upload en cours...';
+                
+                const result = await AuthManager.updateProfile(formData);
+                
+                if (result.success) {
+                    currentUser = result.user;
+                    updateUI();
+                } else {
+                    alert("Erreur lors de l'upload du portfolio : " + result.message);
+                }
+                
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+                input.value = ""; // reset
+            }
+        }
+
+        function addServiceField(name = '', price = '', description = '') {
+            const container = document.getElementById('services-container');
+            const div = document.createElement('div');
+            div.className = 'service-entry bg-gray-50 p-4 rounded-xl border border-gray-200 relative group transition-smooth';
+            div.innerHTML = `
+                <button type="button" onclick="this.parentElement.remove()" class="absolute -top-2 -right-2 text-gray-400 hover:text-red-500 w-6 h-6 flex items-center justify-center bg-white border border-gray-200 rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
+                    <i class="fa-solid fa-times text-[10px]"></i>
+                </button>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                    <div>
+                        <input type="text" placeholder="Titre (ex: Dépannage complet)" class="service-name w-full px-3 py-2 text-sm rounded-lg border border-gray-200 focus:ring-1 focus:ring-primary outline-none" value="${name}">
+                    </div>
+                    <div>
+                        <input type="text" placeholder="Prix (ex: 15000 / heure)" class="service-price w-full px-3 py-2 text-sm rounded-lg border border-gray-200 focus:ring-1 focus:ring-primary outline-none" value="${price}">
+                    </div>
+                </div>
+                <div>
+                    <input type="text" placeholder="Description courte de la prestation..." class="service-desc w-full px-3 py-2 text-sm rounded-lg border border-gray-200 focus:ring-1 focus:ring-primary outline-none" value="${description || ''}">
+                </div>
+            `;
+            container.appendChild(div);
+        }
+
+        document.addEventListener('DOMContentLoaded', initDashboard);
+
+        function viewPublicProfile() {
+            if (currentUser && currentUser.id) {
+                window.location.href = `profile-artisan.html?id=${currentUser.id}`;
+            } else {
+                window.location.href = 'profile-artisan.html';
+            }
+        }
+
+        function switchTab(tabId, element) {
+            // Hide all sections
+            document.querySelectorAll('.dashboard-section').forEach(s => s.classList.add('hidden'));
+            
+            // Show target section
+            const target = document.getElementById('section-' + tabId);
+            if (target) target.classList.remove('hidden');
+            
+            // Update sidebar active state
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            if (element) {
+                element.classList.add('active');
+            } else {
+                // If called from a button, find the link manually
+                const navItems = document.querySelectorAll('.nav-item');
+                navItems.forEach(item => {
+                    if (item.getAttribute('onclick')?.includes(`'${tabId}'`)) {
+                        item.classList.add('active');
+                    }
+                });
+            }
+            
+            // Close mobile sidebar
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            if (window.innerWidth < 768) {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+            }
+            
+            window.location.hash = tabId;
+        }
+
+        function renderBookings() {
+            if (!window.bookingManager) return;
+            const bookings = window.bookingManager.getArtisanBookings(currentUser.id);
+            const recentBody = document.getElementById('recent-bookings-body');
+            const allBody = document.getElementById('all-bookings-body');
+            
+            if (!recentBody || !allBody) return;
+
+            recentBody.innerHTML = '';
+            allBody.innerHTML = '';
+            
+            if(bookings.length === 0) {
+                const empty = '<tr><td colspan="5" class="px-6 py-12 text-center text-gray-400 italic">Aucune réservation.</td></tr>';
+                recentBody.innerHTML = empty;
+                allBody.innerHTML = empty;
+                updateStats(0, 0);
+                return;
+            }
+
+            let earnings = 0;
+            let upcomingCount = 0;
+
+            // Sort by date (desc)
+            bookings.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            bookings.forEach((b, index) => {
+                const initials = b.clientName.substring(0,2).toUpperCase();
+                
+                let badgeClass = 'bg-gray-100 text-gray-600';
+                let badgeText = b.status;
+                let actions = '';
+                
+                if (b.status === 'pending') {
+                    badgeClass = 'bg-yellow-100 text-yellow-800';
+                    badgeText = 'En attente';
+                    actions = `
+                        <button onclick="updateStatus('${b.id}', 'confirmed')" class="text-green-600 hover:bg-green-50 p-2 rounded-lg" title="Accepter"><i class="fa-solid fa-check"></i></button>
+                        <button onclick="updateStatus('${b.id}', 'cancelled')" class="text-red-600 hover:bg-red-50 p-2 rounded-lg" title="Refuser"><i class="fa-solid fa-times"></i></button>
+                    `;
+                } else if (b.status === 'confirmed') {
+                    badgeClass = 'bg-blue-100 text-blue-800';
+                    badgeText = 'Confirmé';
+                    upcomingCount++;
+                } else if (b.status === 'paid') {
+                    badgeClass = 'bg-green-100 text-green-800';
+                    badgeText = 'Payé (Escrow)';
+                    upcomingCount++;
+                    actions = `<button onclick="updateStatus('${b.id}', 'completed')" class="btn-primary py-1 px-3 text-xs bg-green-600 hover:bg-green-700">Terminer</button>`;
+                } else if (b.status === 'completed') {
+                    badgeClass = 'bg-gray-100 text-gray-600';
+                    badgeText = 'Réalisé';
+                    earnings += 23500; // Mock price
+                }
+
+                const row = `
+                    <tr class="border-b border-gray-50 hover:bg-gray-50 transition-smooth">
+                        <td class="px-6 py-4">
+                            <div class="flex items-center">
+                                <div class="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs mr-3">${initials}</div>
+                                <span class="font-bold text-gray-900">${b.clientName}</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 text-gray-600">${b.service}</td>
+                        <td class="px-6 py-4">
+                            <p class="font-medium text-gray-900">${b.date}</p>
+                            <p class="text-[10px] text-gray-400">${b.time}</p>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}">
+                                ${badgeText}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-right">${actions}</td>
+                    </tr>
+                `;
+
+                allBody.innerHTML += row;
+                if (index < 5) recentBody.innerHTML += row;
+            });
+
+            updateStats(upcomingCount, earnings);
+        }
+
+        function updateStats(upcoming, earnings) {
+            if (document.getElementById('stat-upcoming')) document.getElementById('stat-upcoming').textContent = upcoming;
+            if (document.getElementById('stat-earnings')) document.getElementById('stat-earnings').textContent = earnings.toLocaleString() + ' FCFA';
+            if (document.getElementById('wallet-balance')) document.getElementById('wallet-balance').textContent = Math.round(earnings * 0.7).toLocaleString() + ' FCFA';
+            if (document.getElementById('wallet-total-earnings')) document.getElementById('wallet-total-earnings').textContent = earnings.toLocaleString() + ' FCFA';
+        }
+
+        function updateStatus(id, status) {
+            window.bookingManager.updateBookingStatus(id, status);
+            renderBookings();
+        }
+
+        async function handlePhotoUpload(input) {
+            if (input.files && input.files[0]) {
+                const formData = new FormData();
+                formData.append('avatar', input.files[0]);
+                
+                // Show loading
+                const preview = document.getElementById('profile-preview');
+                const originalSrc = preview.src;
+                preview.style.opacity = "0.5";
+                
+                const result = await AuthManager.updateProfile(formData);
+                
+                if (result.success) {
+                    currentUser = result.user;
+                    updateUI();
+                } else {
+                    alert("Erreur lors de l'upload de la photo : " + result.message);
+                    preview.src = originalSrc;
+                }
+                preview.style.opacity = "1";
+            }
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const message = input.value.trim();
+            const container = document.getElementById('chat-messages-container');
+            const activeName = document.getElementById('chat-with-name').textContent.replace('Discussion avec ', '');
+
+            if (message) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = 'flex justify-start animate-fade-in';
+                messageDiv.innerHTML = `
+                    <div class="bg-white border border-gray-100 p-3 rounded-2xl rounded-tl-none max-w-[80%] text-sm shadow-sm">
+                        ${message}
+                    </div>
+                `;
+                container.appendChild(messageDiv);
+                input.value = '';
+                container.scrollTop = container.scrollHeight;
+
+                setTimeout(() => {
+                    const replyDiv = document.createElement('div');
+                    replyDiv.className = 'flex justify-end animate-fade-in';
+                    replyDiv.innerHTML = `
+                        <div class="bg-primary text-white p-3 rounded-2xl rounded-tr-none max-w-[80%] text-sm shadow-sm italic opacity-80">
+                            ${activeName} est en train de lire...
+                        </div>
+                    `;
+                    container.appendChild(replyDiv);
+                    container.scrollTop = container.scrollHeight;
+
+                    setTimeout(() => {
+                        replyDiv.innerHTML = `
+                            <div class="bg-primary text-white p-3 rounded-2xl rounded-tr-none max-w-[80%] text-sm shadow-sm">
+                                Super, merci pour votre réponse ! 👍
+                            </div>
+                        `;
+                        container.scrollTop = container.scrollHeight;
+                    }, 2000);
+                }, 1000);
+            }
+        }
+
+        function selectConversation(name, element) {
+            document.querySelectorAll('#conversations-list > div').forEach(div => {
+                div.classList.remove('bg-blue-50/30', 'border-primary');
+                div.classList.add('border-transparent');
+            });
+            element.classList.add('bg-blue-50/30', 'border-primary');
+            element.classList.remove('border-transparent');
+
+            document.getElementById('chat-with-name').textContent = 'Discussion avec ' + name;
+            const container = document.getElementById('chat-messages-container');
+            container.innerHTML = `
+                <div class="text-center my-4">
+                    <span class="text-[10px] bg-gray-100 text-gray-500 px-2 py-1 rounded">Conversation avec votre client</span>
+                </div>
+                <div class="flex justify-end animate-fade-in">
+                    <div class="bg-primary text-white p-3 rounded-2xl rounded-tr-none max-w-[80%] text-sm shadow-sm">
+                        Bonjour ! Je suis intéressé par vos services.
+                    </div>
+                </div>
+            `;
+        }
+
+        // Sidebar Toggle for Mobile
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!AuthManager.checkPageAccess()) return;
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            const openBtn = document.getElementById('open-sidebar-btn');
+            const closeBtn = document.getElementById('close-sidebar-btn');
+
+            function toggleSidebar() {
+                if(!sidebar || !overlay) return;
+                const isClosed = sidebar.classList.contains('-translate-x-full');
+                if(isClosed) {
+                    sidebar.classList.remove('-translate-x-full');
+                    overlay.classList.remove('hidden');
+                } else {
+                    sidebar.classList.add('-translate-x-full');
+                    overlay.classList.add('hidden');
+                }
+            }
+
+            if(openBtn) openBtn.addEventListener('click', toggleSidebar);
+            if(closeBtn) closeBtn.addEventListener('click', toggleSidebar);
+            if(overlay) overlay.addEventListener('click', toggleSidebar);
+        });
+
+        async function saveProfile() {
+            const job = document.getElementById('profile-job').value.trim();
+            const location = document.getElementById('profile-location').value.trim();
+            const about = document.getElementById('profile-about').value.trim();
+            
+            const btn = document.getElementById('btn-save-profile');
+            const btnText = document.getElementById('btn-save-text');
+            
+            if (!job) {
+                alert("Veuillez indiquer votre prestation principale.");
+                return;
+            }
+
+            // Extract services
+            const serviceEntries = document.querySelectorAll('.service-entry');
+            const services = [];
+            serviceEntries.forEach(entry => {
+                const sName = entry.querySelector('.service-name').value.trim();
+                const sPrice = entry.querySelector('.service-price').value.trim();
+                const sDesc = entry.querySelector('.service-desc').value.trim();
+                if (sName) {
+                    services.push({ name: sName, price: sPrice, description: sDesc });
+                }
+            });
+
+            // UI Feedback
+            const originalText = btnText.textContent;
+            btn.disabled = true;
+            btn.classList.add('opacity-70', 'cursor-not-allowed');
+            btnText.innerHTML = '<i class="fa-solid fa-circle-notch animate-spin mr-2"></i> Enregistrement...';
+
+            try {
+                const result = await AuthManager.updateProfile({
+                    job: job,
+                    location: location,
+                    about: about,
+                    services: services
+                });
+
+                if (result.success) {
+                    currentUser = result.user;
+                    updateUI();
+                    
+                    // Succès
+                    btn.classList.remove('bg-primary');
+                    btn.classList.add('bg-green-500');
+                    btnText.innerHTML = '<i class="fa-solid fa-check mr-2"></i> Modifications enregistrées !';
+                    
+                    // Remettre à l'état initial après 3 secondes
+                    setTimeout(() => {
+                        btn.disabled = false;
+                        btn.classList.remove('opacity-70', 'cursor-not-allowed', 'bg-green-500');
+                        btn.classList.add('bg-primary');
+                        btnText.textContent = originalText;
+                    }, 3000);
+                } else {
+                    throw new Error(result.message);
+                }
+            } catch (error) {
+                console.error(error);
+                alert("Erreur lors de la sauvegarde : " + error.message);
+                btn.disabled = false;
+                btn.classList.remove('opacity-70', 'cursor-not-allowed');
+                btnText.textContent = originalText;
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Authentification - ArtisanConnect</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="js/tailwind-config.js"></script>
+    <style type="text/tailwindcss">
+        html { scroll-behavior: smooth; }
+        body { background-color: theme('colors.background'); }
+        .transition-smooth { transition: all 0.3s ease-in-out; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: theme('colors.gray.300'); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: theme('colors.primary.DEFAULT'); }
+        
+        .input-field { 
+            @apply w-full px-5 py-3.5 rounded-full border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#5a6b5e] focus:border-transparent transition-smooth text-sm bg-transparent font-medium; 
+        }
+        
+        .btn-primary { 
+            @apply bg-[#5a6b5e] hover:bg-[#4a594d] text-white font-semibold py-3.5 px-6 rounded-full transition-smooth shadow-md hover:shadow-lg w-full text-sm; 
+        }
+        
+        .glass-circle {
+            position: absolute;
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .auth-bg {
+            background-image: url('https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80');
+            background-size: cover;
+            background-position: center;
+        }
+    </style>
+</head>
+<body class="font-sans text-text antialiased min-h-screen relative flex items-center justify-center p-4 sm:p-8">
+
+    <!-- Full Screen Background -->
+    <div class="fixed inset-0 z-0 auth-bg">
+        <div class="absolute inset-0 bg-[#354f42]/40 mix-blend-multiply"></div>
+        <div class="absolute inset-0 bg-black/30"></div>
+    </div>
+
+    <!-- Main Container Card -->
+    <div class="relative z-10 w-full max-w-[1000px] rounded-[30px] flex flex-col md:flex-row bg-white/20 backdrop-blur-md border border-white/30 p-2 sm:p-3 shadow-2xl overflow-hidden min-h-[600px]">
+        
+        <!-- Left Side (Glass & Text) -->
+        <div class="w-full md:w-[45%] p-8 md:p-12 flex flex-col justify-center text-white relative overflow-hidden rounded-[26px] md:rounded-none md:rounded-l-[26px]">
+            <!-- Decorative Circles -->
+            <div class="glass-circle w-96 h-96 -top-20 -left-20"></div>
+            <div class="glass-circle w-[600px] h-[600px] top-[40%] -left-32 opacity-70"></div>
+            <div class="glass-circle w-64 h-64 -bottom-10 right-0 opacity-50"></div>
+            
+            <div class="z-10 mt-12 mb-auto" id="welcome-text-container">
+                <span id="welcome-badge" class="inline-block bg-white text-gray-800 font-bold px-4 py-1.5 rounded-full text-sm mb-6 shadow-sm">Bonjour !</span>
+                <h1 id="welcome-title" class="text-4xl sm:text-[2.75rem] font-bold font-poppins mb-4 leading-[1.1]">
+                    Bon retour <span class="font-normal">sur votre espace personnel !</span>
+                </h1>
+                <p id="welcome-desc" class="text-white text-lg mt-4 font-medium">Nous sommes ravis de vous retrouver parmi nous.</p>
+            </div>
+            
+            <!-- Bottom Logo -->
+            <a href="index.html" class="flex items-center text-white text-xl font-bold font-poppins mt-auto z-10 hover:text-gray-200 transition-colors">
+                <i class="fa-solid fa-hammer mr-2 text-white"></i>ArtisanConnect
+            </a>
+        </div>
+
+        <!-- Right Side (Solid White Form) -->
+        <div class="w-full md:w-[55%] bg-white rounded-[26px] p-6 sm:p-10 md:p-12 shadow-xl relative z-10 flex flex-col justify-center">
+            
+            <div class="w-full max-w-[380px] mx-auto">
+                <!-- Auth Toggle -->
+                <div class="bg-gray-100/70 p-1 rounded-full flex mb-8 w-full relative border border-gray-200 shadow-inner">
+                    <div class="absolute inset-y-1 w-[calc(50%-4px)] bg-white rounded-full shadow transition-transform duration-300 ease-in-out z-0" id="auth-slider"></div>
+                    <button class="flex-1 py-2 text-sm font-bold text-[#1f2d24] z-10 transition-colors" id="btn-login" onclick="switchTab('login')">Se connecter</button>
+                    <button class="flex-1 py-2 text-sm font-medium text-gray-500 z-10 transition-colors" id="btn-register" onclick="switchTab('register')">S'inscrire</button>
+                </div>
+
+                <!-- Login Form -->
+                <div id="login-form">
+                    <div class="text-center mb-8" id="login-header">
+                        <h2 class="text-3xl font-poppins font-bold text-[#1f2d24] mb-1">Se connecter</h2>
+                        <p class="text-gray-500 text-sm">Accédez à votre espace personnel</p>
+                    </div>
+
+                    <form id="login-form-elem" onsubmit="handleLogin(event)">
+                        <div id="login-error" class="hidden mb-4 p-3 bg-red-50 border border-red-200 text-red-600 rounded-xl text-sm font-medium text-center"></div>
+                        
+                        <!-- STEP 1: credentials -->
+                        <div id="login-step-credentials">
+                            <div class="mb-5">
+                                <label class="block text-[13px] font-bold text-[#1f2d24] mb-1.5 ml-1">Email</label>
+                                <input type="text" id="login-identifiant" class="input-field" placeholder="Entrez votre email ou numéro">
+                            </div>
+
+                            <div class="mb-6 relative">
+                                <label class="block text-[13px] font-bold text-[#1f2d24] mb-1.5 ml-1">Mot de passe</label>
+                                <div class="relative">
+                                    <input type="password" id="login-password" class="input-field" placeholder="Entrez votre mot de passe">
+                                </div>
+                                <div class="text-right mt-2">
+                                    <a href="#" class="text-[12px] font-medium text-gray-400 hover:text-[#5a6b5e] transition-colors underline decoration-transparent hover:decoration-[#5a6b5e] underline-offset-4">Mot de passe oublié ?</a>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn-primary mt-2">Se connecter</button>
+                        </div>
+
+                        <!-- STEP 2: 2FA (Code SMS) -->
+                        <div id="login-step-2fa" class="hidden text-center py-4">
+                            <div class="w-16 h-16 bg-[#5a6b5e]/10 text-[#5a6b5e] rounded-full flex items-center justify-center mx-auto mb-4">
+                                <i class="fa-solid fa-shield-halved text-2xl"></i>
+                            </div>
+                            <h3 class="font-bold text-[#1f2d24] mb-2">Vérification par SMS</h3>
+                            <p class="text-[12px] text-gray-500 mb-6">Un code secret a été envoyé sur votre téléphone. Veuillez le saisir ci-dessous.</p>
+                            
+                            <input type="text" id="2fa-code" maxlength="6" class="w-full text-center py-4 bg-gray-50 border border-gray-200 rounded-2xl text-2xl font-bold tracking-[0.5em] focus:ring-2 focus:ring-[#5a6b5e] outline-none mb-6" placeholder="000000">
+                            
+                            <button type="button" onclick="verify2FACode()" class="btn-primary">Vérifier le code</button>
+                            <button type="button" onclick="location.reload()" class="block w-full text-[11px] text-gray-400 mt-6 hover:text-[#5a6b5e] font-bold uppercase tracking-wider">Retour à la connexion</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Register Form -->
+                <div id="register-form" class="hidden">
+                    <div class="text-center mb-6">
+                        <h2 class="text-3xl font-poppins font-bold text-[#1f2d24] mb-1">Créer un compte</h2>
+                        <p class="text-gray-500 text-[13px]">Rejoignez-nous pour trouver ou proposer des services.</p>
+                    </div>
+
+                    <!-- Status Selector -->
+                    <div class="flex space-x-3 mb-6">
+                        <label class="flex-1 cursor-pointer group">
+                            <input type="radio" name="account_type" value="client" class="peer hidden" checked onchange="toggleAccountType()">
+                            <div class="border border-gray-200 rounded-[20px] p-4 text-center peer-checked:border-[#5a6b5e] peer-checked:bg-[#5a6b5e]/5 transition-all duration-300 shadow-sm">
+                                <div class="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center mx-auto mb-2 peer-checked:bg-white peer-checked:text-[#5a6b5e] transition-colors text-gray-400">
+                                    <i class="fa-solid fa-user text-lg"></i>
+                                </div>
+                                <h4 class="font-bold text-sm text-gray-900 group-hover:text-[#5a6b5e] transition-colors">Client</h4>
+                            </div>
+                        </label>
+                        <label class="flex-1 cursor-pointer group">
+                            <input type="radio" name="account_type" value="artisan" class="peer hidden" onchange="toggleAccountType()">
+                            <div class="border border-gray-200 rounded-[20px] p-4 text-center peer-checked:border-secondary peer-checked:bg-secondary/5 transition-all duration-300 shadow-sm">
+                                <div class="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center mx-auto mb-2 peer-checked:bg-white peer-checked:text-secondary transition-colors text-gray-400">
+                                    <i class="fa-solid fa-hammer text-lg"></i>
+                                </div>
+                                <h4 class="font-bold text-sm text-gray-900 group-hover:text-secondary transition-colors">Artisan</h4>
+                            </div>
+                        </label>
+                    </div>
+
+                    <form id="register-form-elem" onsubmit="handleRegister(event)" class="max-h-[50vh] overflow-y-auto pr-2 custom-scrollbar">
+                        <style>
+                            .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+                            .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+                            .custom-scrollbar::-webkit-scrollbar-thumb { background: #e5e7eb; border-radius: 4px; }
+                        </style>
+
+                        <div id="register-error" class="hidden mb-4 p-3 bg-red-50 border border-red-200 text-red-600 rounded-xl text-sm font-medium text-center"></div>
+                        
+                        <div id="artisan-kyc-section" class="hidden mb-5 bg-gray-50/50 p-4 rounded-2xl border border-gray-100">
+                            <p class="text-sm font-bold text-gray-900 mb-2 flex items-center">
+                                <i class="fa-solid fa-shield-halved mr-2 text-secondary"></i> Vérification
+                            </p>
+                            <label class="block text-[13px] font-medium text-gray-700 mb-3">Possédez-vous des documents officiels ?</label>
+                            <div class="flex space-x-4">
+                                <label class="flex items-center cursor-pointer">
+                                    <input type="radio" name="has_documents" value="yes" class="text-secondary focus:ring-secondary h-3 w-3" onchange="toggleDocuments()">
+                                    <span class="ml-2 text-[13px] text-gray-700">Oui</span>
+                                </label>
+                                <label class="flex items-center cursor-pointer">
+                                    <input type="radio" name="has_documents" value="no" class="text-secondary focus:ring-secondary h-3 w-3" checked onchange="toggleDocuments()">
+                                    <span class="ml-2 text-[13px] text-gray-700">Non (Simplifiée)</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3 mb-4">
+                            <div>
+                                <label class="block text-[13px] font-bold text-[#1f2d24] mb-1.5 ml-1">Nom</label>
+                                <input type="text" id="reg-lastname-full" class="input-field" placeholder="Doe">
+                            </div>
+                            <div>
+                                <label class="block text-[13px] font-bold text-[#1f2d24] mb-1.5 ml-1">Prénom</label>
+                                <input type="text" id="reg-firstname-full" class="input-field" placeholder="John">
+                            </div>
+                        </div>
+
+                        <div id="artisan-fields" class="hidden grid-cols-2 gap-3 mb-4">
+                            <div>
+                                <label class="block text-[13px] font-bold text-[#1f2d24] mb-1.5 ml-1">Métier</label>
+                                <select id="reg-metier-full" class="input-field bg-white text-gray-500">
+                                    <option value="" disabled selected>Choisir...</option>
+                                    <option>Plomberie</option>
+                                    <option>Électricité</option>
+                                    <option>Menuiserie</option>
+                                    <option>Nettoyage</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[13px] font-bold text-[#1f2d24] mb-1.5 ml-1">Quartier</label>
+                                <input type="text" id="reg-localite-full" class="input-field" placeholder="Ex: Akpakpa">
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="block text-[13px] font-bold text-[#1f2d24] mb-1.5 ml-1">Numéro WhatsApp</label>
+                            <div class="relative group flex items-center">
+                                <div class="absolute left-0 pl-5 text-gray-500 text-sm font-medium z-10 pointer-events-none">+229</div>
+                                <input type="text" id="reg-whatsapp" class="input-field !pl-14" placeholder="01 00 00 00">
+                            </div>
+                        </div>
+
+                        <div class="mb-4" id="email-field-container">
+                            <label class="block text-[13px] font-bold text-[#1f2d24] mb-1.5 ml-1">Email <span id="email-optional" class="text-red-500 font-bold">(Requis)</span></label>
+                            <input type="email" id="reg-email-full" class="input-field" placeholder="john@example.com" required>
+                        </div>
+
+                        <div id="document-upload-section" class="hidden mb-4 p-4 border border-dashed border-gray-300 rounded-2xl bg-gray-50">
+                            <label class="block text-[13px] font-bold text-gray-700 mb-1">Documents justificatifs</label>
+                            <input type="file" class="w-full text-xs text-gray-500 file:mr-4 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-medium file:bg-secondary/10 file:text-secondary hover:file:bg-secondary/20 cursor-pointer" multiple>
+                        </div>
+
+                        <div class="mb-6">
+                            <label class="block text-[13px] font-bold text-[#1f2d24] mb-1.5 ml-1">Mot de passe</label>
+                            <input type="password" id="reg-password-full" class="input-field" placeholder="••••••••">
+                        </div>
+
+                        <button type="submit" id="btn-register-submit" class="btn-primary mb-2">S'inscrire</button>
+                    </form>
+                </div>
+                
+                <!-- Social Login Footer -->
+                <div class="mt-8">
+                    <div class="flex items-center justify-center space-x-2 mb-6">
+                        <div class="h-px bg-gray-200 flex-1"></div>
+                        <span class="text-[11px] font-bold text-gray-400 tracking-wider">OU SE CONNECTER AVEC</span>
+                        <div class="h-px bg-gray-200 flex-1"></div>
+                    </div>
+                    
+                    <div class="flex justify-center space-x-5">
+                        <button type="button" class="w-8 h-8 rounded-full bg-white flex items-center justify-center hover:opacity-80 transition-colors">
+                            <i class="fa-brands fa-facebook-f text-[#1877F2]"></i>
+                        </button>
+                        <button type="button" class="w-8 h-8 rounded-full bg-white flex items-center justify-center hover:opacity-80 transition-colors">
+                            <i class="fa-brands fa-apple text-black text-lg"></i>
+                        </button>
+                        <button type="button" class="w-8 h-8 rounded-full bg-white flex items-center justify-center hover:opacity-80 transition-colors">
+                            <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google" class="w-[18px] h-[18px]">
+                        </button>
+                        <button type="button" class="w-8 h-8 rounded-full bg-white flex items-center justify-center hover:opacity-80 transition-colors">
+                            <i class="fa-brands fa-twitter text-[#1DA1F2]"></i>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script src="js/auth-v2.js?v=301"></script>
+    <script>
+        // --- Redirection Logic ---
+        const urlParams = new URLSearchParams(window.location.search);
+        const redirectUrl = urlParams.get('redirect');
+        const defaultTab = urlParams.get('type') || 'login';
+
+        window.addEventListener('DOMContentLoaded', () => {
+            switchTab(defaultTab);
+        });
+
+        function switchTab(tab) {
+            const loginForm = document.getElementById('login-form');
+            const registerForm = document.getElementById('register-form');
+            const slider = document.getElementById('auth-slider');
+            const btnLogin = document.getElementById('btn-login');
+            const btnRegister = document.getElementById('btn-register');
+            
+            const welcomeBadge = document.getElementById('welcome-badge');
+            const welcomeTitle = document.getElementById('welcome-title');
+            const welcomeDesc = document.getElementById('welcome-desc');
+
+            if (tab === 'login') {
+                loginForm.classList.remove('hidden');
+                registerForm.classList.add('hidden');
+                slider.style.transform = 'translateX(0)';
+                btnLogin.classList.add('text-[#1f2d24]');
+                btnLogin.classList.remove('text-gray-500');
+                btnRegister.classList.add('text-gray-500');
+                btnRegister.classList.remove('text-[#1f2d24]');
+                
+                welcomeBadge.textContent = "Bonjour !";
+                welcomeTitle.innerHTML = 'Bon retour <span class="font-normal">sur votre espace personnel !</span>';
+                welcomeDesc.textContent = "Nous sommes ravis de vous retrouver parmi nous.";
+            } else {
+                loginForm.classList.add('hidden');
+                registerForm.classList.remove('hidden');
+                slider.style.transform = 'translateX(100%)';
+                btnRegister.classList.add('text-[#1f2d24]');
+                btnRegister.classList.remove('text-gray-500');
+                btnLogin.classList.add('text-gray-500');
+                btnLogin.classList.remove('text-[#1f2d24]');
+                
+                welcomeBadge.textContent = "Bienvenue !";
+                welcomeTitle.innerHTML = 'Rejoignez-nous <span class="font-normal">dès aujourd\'hui !</span>';
+                welcomeDesc.textContent = "Trouvez les meilleurs artisans ou proposez vos services à notre communauté.";
+            }
+        }
+
+        function toggleAccountType() {
+            const isArtisan = document.querySelector('input[name="account_type"]:checked').value === 'artisan';
+            const kycSection = document.getElementById('artisan-kyc-section');
+            const artisanFields = document.getElementById('artisan-fields');
+            const emailOptional = document.getElementById('email-optional');
+            
+            if (isArtisan) {
+                kycSection.classList.remove('hidden');
+                artisanFields.classList.remove('hidden');
+                artisanFields.classList.add('grid');
+                emailOptional.textContent = "(Optionnel)";
+                toggleDocuments(); 
+            } else {
+                kycSection.classList.add('hidden');
+                artisanFields.classList.add('hidden');
+                artisanFields.classList.remove('grid');
+                document.getElementById('document-upload-section').classList.add('hidden');
+                emailOptional.textContent = "(Optionnel)";
+            }
+        }
+
+        function toggleDocuments() {
+            const hasDocs = document.querySelector('input[name="has_documents"]:checked').value === 'yes';
+            const docSection = document.getElementById('document-upload-section');
+            const emailOptional = document.getElementById('email-optional');
+            
+            if (hasDocs) {
+                docSection.classList.remove('hidden');
+                emailOptional.textContent = "(Requis)";
+            } else {
+                docSection.classList.add('hidden');
+                emailOptional.textContent = "(Optionnel)";
+            }
+        }
+
+        // --- Logique d'authentification ---
+        async function handleLogin(event) {
+            event.preventDefault();
+            
+            const identifiant = document.getElementById('login-identifiant').value.trim();
+            const password = document.getElementById('login-password').value;
+            const errorDiv = document.getElementById('login-error');
+            
+            errorDiv.classList.add('hidden');
+            errorDiv.textContent = '';
+
+            if (!identifiant || !password) {
+                errorDiv.innerHTML = '<i class="fa-solid fa-circle-exclamation mr-2"></i>Veuillez remplir tous les champs du formulaire.';
+                errorDiv.classList.remove('hidden');
+                return;
+            }
+
+            if (typeof AuthManager !== 'undefined') {
+                const authResult = await AuthManager.login(identifiant, password);
+
+                if (!authResult.success) {
+                    errorDiv.textContent = authResult.message;
+                    errorDiv.classList.remove('hidden');
+                    return;
+                }
+
+                const user = authResult.user;
+
+                // --- LOGIQUE 2FA (SIMULATION) ---
+                // On vérifie si le client a activé le 2FA (on simule ça via localStorage pour la démo)
+                const is2FAEnabled = localStorage.getItem('2fa_enabled') === 'true';
+
+                if (is2FAEnabled) {
+                    // Masquer les identifiants et le titre
+                    document.getElementById('login-step-credentials').classList.add('hidden');
+                    document.getElementById('login-header').classList.add('hidden');
+                    // Afficher l'étape du code secret
+                    document.getElementById('login-step-2fa').classList.remove('hidden');
+
+                    // Simuler l'envoi SMS (Code fixe 123456 pour le test)
+                    const demoCode = "123456";
+                    localStorage.setItem('temp_2fa_code', demoCode);
+                    console.log("CODE 2FA GÉNÉRÉ : " + demoCode);
+                    return;
+                }
+
+                // Si pas de 2FA, on redirige normalement
+                if (redirectUrl) {
+                    window.location.href = redirectUrl;
+                } else if (user.role === 'artisan') {
+                    window.location.href = 'dashboard-artisan.html';
+                } else if (user.role === 'admin') {
+                    window.location.href = 'admin-kyc.html';
+                } else {
+                    window.location.href = 'dashboard-client.html';
+                }
+            } else {
+                window.location.href = 'index.html';
+            }
+        }
+
+        async function verify2FACode() {
+            const codeEntered = document.getElementById('2fa-code').value;
+            const correctCode = localStorage.getItem('temp_2fa_code');
+            const errorDiv = document.getElementById('login-error');
+            const user = AuthManager.getCurrentUser();
+
+            if (codeEntered === correctCode) {
+                localStorage.removeItem('temp_2fa_code');
+                if (user.role === 'artisan') {
+                    window.location.href = 'dashboard-artisan.html';
+                } else {
+                    window.location.href = 'dashboard-client.html';
+                }
+            } else {
+                errorDiv.textContent = "Code incorrect. Tapez 123456 pour le test.";
+                errorDiv.classList.remove('hidden');
+            }
+        }
+
+        // --- Logique d'inscription (Simulation) ---
+        async function handleRegister(event) {
+            event.preventDefault();
+            
+            const errorDiv = document.getElementById('register-error');
+            errorDiv.classList.add('hidden');
+            
+            const roleInput = document.querySelector('input[name="account_type"]:checked');
+            const role = roleInput ? roleInput.value : 'client';
+            
+            const firstname = document.getElementById('reg-firstname-full').value.trim();
+            const lastname = document.getElementById('reg-lastname-full').value.trim();
+            const email = document.getElementById('reg-email-full').value;
+            const password = document.getElementById('reg-password-full').value;
+            const whatsapp = document.getElementById('reg-whatsapp')?.value || ''; 
+            
+            const fullName = firstname + (lastname ? ' ' + lastname : '');
+            
+            const userData = {
+                name: fullName,
+                email: email,
+                password: password,
+                whatsapp_number: whatsapp,
+                account_type: role
+            };
+
+            // Validation simple avant envoi
+            if (!email || !password || !firstname || !whatsapp) {
+                errorDiv.textContent = "Veuillez remplir tous les champs obligatoires.";
+                errorDiv.classList.remove('hidden');
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                btn.classList.remove('opacity-75', 'cursor-not-allowed');
+                return;
+            }
+
+            if (role === 'artisan') {
+                userData.job = document.getElementById('reg-metier-full')?.value || '';
+                userData.location = document.getElementById('reg-localite-full')?.value || '';
+            }
+
+            const btn = document.getElementById('btn-register-submit');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>Création du compte...';
+            btn.disabled = true;
+            btn.classList.add('opacity-75', 'cursor-not-allowed');
+
+            if (typeof AuthManager !== 'undefined') {
+                const authResult = await AuthManager.register(userData);
+                
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                btn.classList.remove('opacity-75', 'cursor-not-allowed');
+
+                if (!authResult.success) {
+                    if (authResult.errors) {
+                        const firstError = Object.values(authResult.errors)[0][0];
+                        errorDiv.textContent = firstError;
+                    } else {
+                        errorDiv.textContent = authResult.message;
+                    }
+                    errorDiv.classList.remove('hidden');
+                    return;
+                }
+
+                if (redirectUrl) {
+                    window.location.href = redirectUrl;
+                } else if (role === 'artisan') {
+                    window.location.href = 'dashboard-artisan.html';
+                } else {
+                    window.location.href = 'dashboard-client.html';
+                }
+            } else {
+                window.location.href = 'index.html';
+            }
+        }
+    </script>
+</body>
+</html>
