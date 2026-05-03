@@ -1,0 +1,21 @@
+# Ignorer les dossiers de dépendances
+node_modules/
+package.json
+package-lock.json
+artisanConnectBackend/vendor/
+artisanConnectBackend/node_modules/
+
+# Ignorer les fichiers de configuration locale
+.env
+artisanConnectBackend/.env
+*.bat
+*.sqlite
+
+# Ignorer les fichiers système et éditeurs
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Ignorer les logs
+*.log

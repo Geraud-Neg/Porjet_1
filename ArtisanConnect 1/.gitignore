@@ -1,0 +1,11 @@
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+*.log
+node_modules/
+artisanConnectBackend/.env
+artisanConnectBackend/vendor/
+artisanConnectBackend/node_modules/
+*.bat
+ArtisanConnect_PRD.md
