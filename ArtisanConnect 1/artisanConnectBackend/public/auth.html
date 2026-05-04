@@ -357,22 +357,37 @@
             const identifiant = document.getElementById('login-identifiant').value.trim();
             const password = document.getElementById('login-password').value;
             const errorDiv = document.getElementById('login-error');
+            const btn = document.querySelector('#login-form-elem button[type="submit"]');
+            const originalText = btn.innerHTML;
             
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>Connexion...';
             errorDiv.classList.add('hidden');
             errorDiv.textContent = '';
+            errorDiv.classList.remove('bg-green-50', 'border-green-200', 'text-green-700');
+            errorDiv.classList.add('bg-red-50', 'border-red-200', 'text-red-600');
 
             if (!identifiant || !password) {
                 errorDiv.innerHTML = '<i class="fa-solid fa-circle-exclamation mr-2"></i>Veuillez remplir tous les champs du formulaire.';
                 errorDiv.classList.remove('hidden');
+                btn.disabled = false;
+                btn.innerHTML = originalText;
                 return;
             }
 
             if (typeof AuthManager !== 'undefined') {
-                const authResult = await AuthManager.login(identifiant, password);
+                let authResult;
+                try {
+                    authResult = await AuthManager.login(identifiant, password);
+                } catch (error) {
+                    authResult = { success: false, message: 'Erreur de connexion. Veuillez réessayer.' };
+                }
 
                 if (!authResult.success) {
                     errorDiv.textContent = authResult.message;
                     errorDiv.classList.remove('hidden');
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
                     return;
                 }
 
@@ -393,19 +408,21 @@
                     const demoCode = "123456";
                     localStorage.setItem('temp_2fa_code', demoCode);
                     console.log("CODE 2FA GÉNÉRÉ : " + demoCode);
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
                     return;
                 }
 
-                // Si pas de 2FA, on redirige normalement
-                if (redirectUrl) {
-                    window.location.href = redirectUrl;
-                } else if (user.role === 'artisan') {
-                    window.location.href = 'dashboard-artisan.html';
-                } else if (user.role === 'admin') {
-                    window.location.href = 'admin-kyc.html';
-                } else {
-                    window.location.href = 'dashboard-client.html';
-                }
+                errorDiv.classList.remove('bg-red-50', 'border-red-200', 'text-red-600');
+                errorDiv.classList.add('bg-green-50', 'border-green-200', 'text-green-700');
+                errorDiv.textContent = 'Connexion réussie. Redirection vers votre espace...';
+                errorDiv.classList.remove('hidden');
+                btn.innerHTML = '<i class="fa-solid fa-circle-check mr-2"></i>Connexion réussie';
+
+                const targetUrl = redirectUrl || AuthManager.getDashboardUrl(user);
+                setTimeout(() => {
+                    window.location.href = targetUrl;
+                }, 700);
             } else {
                 window.location.href = 'index.html';
             }

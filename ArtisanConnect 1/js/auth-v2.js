@@ -10,7 +10,7 @@ const AuthManager = {
     
     // URL de l'API Laravel
     apiUrl: window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.protocol === 'file:' 
-            ? 'http://127.0.0.1:8000/api' 
+            ? 'http://127.0.0.1:8000/api'
             : 'artisanConnectBackend/public/api',
 
     // Simulation de base de données locale
@@ -46,14 +46,23 @@ const AuthManager = {
         const normalizedEmail = this.normalizeEmail(email);
 
         try {
-            // Tentative de connexion au serveur
-            const response = await fetch(`${this.apiUrl}/login`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                body: JSON.stringify({ email: normalizedEmail, password: password })
-            });
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 15000);
 
-            const data = await response.json();
+            // Tentative de connexion au serveur
+            let response;
+            try {
+                response = await fetch(`${this.apiUrl}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({ email: normalizedEmail, password: password }),
+                    signal: controller.signal
+                });
+            } finally {
+                clearTimeout(timeoutId);
+            }
+
+            const data = await response.json().catch(() => ({}));
 
             if (response.ok) {
                 const currentUser = { 
@@ -79,7 +88,6 @@ const AuthManager = {
                 console.log("Connexion via mode simulation (Démo)");
                 const currentUser = { ...simulatedUser, token: 'simulated-token-' + Date.now() };
                 localStorage.setItem(this.storageKey, JSON.stringify(currentUser));
-                this.handlePostAuthRedirect();
                 return { success: true, user: currentUser };
             }
 
@@ -96,7 +104,6 @@ const AuthManager = {
                 console.log("Serveur injoignable : Mode simulation activé");
                 const currentUser = { ...simulatedUser, token: 'simulated-token-' + Date.now() };
                 localStorage.setItem(this.storageKey, JSON.stringify(currentUser));
-                this.handlePostAuthRedirect();
                 return { success: true, user: currentUser };
             }
 
@@ -359,13 +366,22 @@ const AuthManager = {
         }
     },
 
-    handlePostAuthRedirect() {
+    getDashboardUrl(user = null) {
+        const currentUser = user || this.getCurrentUser();
+        const role = currentUser?.role || currentUser?.account_type;
+
+        if (role === 'artisan') return 'dashboard-artisan.html';
+        if (role === 'admin') return 'admin-kyc.html';
+        return 'dashboard-client.html';
+    },
+
+    handlePostAuthRedirect(user = null) {
         const redirectUrl = sessionStorage.getItem('post_auth_redirect');
         if (redirectUrl) {
             sessionStorage.removeItem('post_auth_redirect');
             window.location.href = redirectUrl;
         } else {
-            window.location.reload();
+            window.location.href = this.getDashboardUrl(user);
         }
     }
 };

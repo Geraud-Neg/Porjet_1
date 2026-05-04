@@ -46,14 +46,23 @@ const AuthManager = {
         const normalizedEmail = this.normalizeEmail(email);
 
         try {
-            // Tentative de connexion au serveur
-            const response = await fetch(`${this.apiUrl}/login`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                body: JSON.stringify({ email: normalizedEmail, password: password })
-            });
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 15000);
 
-            const data = await response.json();
+            // Tentative de connexion au serveur
+            let response;
+            try {
+                response = await fetch(`${this.apiUrl}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({ email: normalizedEmail, password: password }),
+                    signal: controller.signal
+                });
+            } finally {
+                clearTimeout(timeoutId);
+            }
+
+            const data = await response.json().catch(() => ({}));
 
             if (response.ok) {
                 const currentUser = { 
@@ -160,6 +169,15 @@ const AuthManager = {
     async logout() {
         localStorage.removeItem(this.storageKey);
         window.location.href = 'index.html';
+    },
+
+    getDashboardUrl(user = null) {
+        const currentUser = user || this.getCurrentUser();
+        const role = currentUser?.role || currentUser?.account_type;
+
+        if (role === 'artisan') return 'dashboard-artisan.html';
+        if (role === 'admin') return 'admin-kyc.html';
+        return 'dashboard-client.html';
     },
 
     requireAuth(resumeUrl = null, type = 'login') {

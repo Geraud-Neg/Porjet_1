@@ -276,25 +276,44 @@ const AuthModal = {
 
     async handleLogin(event) {
         event.preventDefault();
-        const phone = document.getElementById('modal-login-phone').value;
+        const phone = document.getElementById('modal-login-phone').value.trim();
         const password = document.getElementById('modal-login-password').value;
         const submitBtn = document.getElementById('modal-login-submit');
         const errorDiv = document.getElementById('modal-login-error');
+        let shouldRedirect = false;
 
+        errorDiv.classList.add('hidden');
+        errorDiv.innerText = '';
         submitBtn.disabled = true;
         submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-3"></i>...';
 
         try {
             const result = await AuthManager.login(phone, password);
             if (!result.success) {
+                errorDiv.classList.remove('bg-green-500/10', 'border-green-500/20', 'text-green-400');
+                errorDiv.classList.add('bg-red-500/10', 'border-red-500/10', 'text-red-400');
                 errorDiv.innerText = result.message;
                 errorDiv.classList.remove('hidden');
+                return;
+            }
+
+            shouldRedirect = true;
+            errorDiv.classList.remove('bg-red-500/10', 'border-red-500/10', 'text-red-400');
+            errorDiv.classList.add('bg-green-500/10', 'border-green-500/20', 'text-green-400');
+            errorDiv.innerText = 'Connexion réussie. Redirection vers votre espace...';
+            errorDiv.classList.remove('hidden');
+            submitBtn.innerHTML = '<i class="fa-solid fa-circle-check mr-3"></i>Connexion réussie';
+            setTimeout(() => AuthManager.handlePostAuthRedirect(result.user), 700);
+        } catch (e) {
+            errorDiv.classList.remove('bg-green-500/10', 'border-green-500/20', 'text-green-400');
+            errorDiv.classList.add('bg-red-500/10', 'border-red-500/10', 'text-red-400');
+            errorDiv.innerText = 'Erreur de connexion. Veuillez réessayer.';
+            errorDiv.classList.remove('hidden');
+        } finally {
+            if (!shouldRedirect) {
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = 'Se connecter';
             }
-        } catch (e) {
-            submitBtn.disabled = false;
-            submitBtn.innerHTML = 'Se connecter';
         }
     },
 
