@@ -1,41 +1,79 @@
 // js/auth-v2.js
-// Système d'Authentification - Mode Hybride (API + Simulation Locale)
+// Système d'Authentification - Mode API uniquement (Fini le mode simulation)
 
-// Alerte pour confirmer que le nouveau script est bien chargé (à supprimer plus tard)
-console.log("DEBUG: Système d'Authentification Chargé (Version 3.1)");
+console.log("DEBUG: Système d'Authentification Chargé (Mode API Strict)");
 
 const AuthManager = {
     storageKey: 'currentUser',
-    usersKey: 'artisan_accounts',
     
-    // URL de l'API Laravel
-    apiUrl: window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.protocol === 'file:' 
-            ? 'http://127.0.0.1:8000/api' 
-            : 'artisanConnectBackend/public/api',
-
-    // Simulation de base de données locale
-    getUsers() {
-        const users = localStorage.getItem(this.usersKey);
-        if(!users) {
-            const defaultUsers = [
-                { id: 'admin_1', email: 'admin@artisan.com', password: 'admin', role: 'admin', name: 'Administrateur' },
-                { id: 'client_1', email: 'client@artisan.com', password: 'client', role: 'client', name: 'Client Test' },
-                { id: 'artisan_1', email: 'artisan@artisan.com', password: 'artisan', role: 'artisan', name: 'Artisan Test' }
-            ];
-            localStorage.setItem(this.usersKey, JSON.stringify(defaultUsers));
-            return defaultUsers;
+    // URL de l'API Laravel (dynamique pour s'adapter à ngrok et aux smartphones sur le réseau)
+    apiUrl: (() => {
+        const origin = window.location.origin;
+        if (origin.includes('127.0.0.1') || origin.includes('localhost')) {
+            return 'http://127.0.0.1:8000/api';
         }
-        return JSON.parse(users);
+        return `${origin}/api`;
+    })(),
+
+    // URL de base du FRONTEND (pour les redirections vers les pages HTML)
+    // Utilise l'URL actuelle du navigateur, pas celle de l'API
+    baseUrl: (() => {
+        const origin = window.location.origin;
+        const path = window.location.pathname;
+        
+        // Sur Laravel dev server (port 8000), le frontend est servi à la racine
+        if (window.location.port === '8000') {
+            return origin;
+        }
+        
+        // Sur Wamp : on garde le chemin du dossier pour les redirections
+        const segments = path.split('/');
+        const projectIndex = segments.findIndex(s => s.includes('ArtisanConnect'));
+        if (projectIndex !== -1) {
+            const basePath = segments.slice(0, projectIndex + 1).join('/');
+            return `${origin}${basePath}`.replace(/([^:]\/)\/+/g, "$1");
+        }
+        
+        return origin;
+    })(),
+
+    redirectionAccueil() {
+        window.location.href = this.baseUrl + '/index.html';
     },
+
+    // Configurations Clés (Public)
+    pusherKey: 'b09da78cabd5cc119c9c',
+    pusherCluster: 'eu',
+    vapidPublicKey: 'BCGD5r8nM6ppbyufC0DADHd6oU2sHlcNDIovqTvebg5H0weWiqb_VrQ-PybQ3aQYo3er2ajgvqudV6uovXkpfD0',
 
     getCurrentUser() {
         const user = localStorage.getItem(this.storageKey);
         return user ? JSON.parse(user) : null;
     },
 
+    getCurrentMode() {
+        const mode = localStorage.getItem('active_mode');
+        if (mode) return mode;
+        
+        const user = this.getCurrentUser();
+        return user?.role || 'client';
+    },
+
+    switchMode(mode) {
+        const user = this.getCurrentUser();
+        if (user && user.roles && user.roles.includes(mode)) {
+            localStorage.setItem('active_mode', mode);
+            window.location.href = this.getDashboardUrl();
+        } else {
+            console.error("Accès refusé pour le mode " + mode);
+            alert("Vous n'avez pas les droits pour accéder au mode " + mode);
+        }
+    },
+
     isAuthenticated() {
         const user = this.getCurrentUser();
-        return !!(user && user.token && user.token !== 'undefined' && user.token !== 'null');
+        // Un utilisateur est authentifié s'il a un token valide qui ne commence pas par "sim-"
+        return !!(user && user.token && user.token !== 'undefined' && user.token !== 'null' && !user.token.startsWith('sim-'));
     },
 
     async login(email, password) {
@@ -68,48 +106,36 @@ const AuthManager = {
                 const currentUser = { 
                     id: data.user.id, 
                     name: data.user.name, 
-                    email: data.user.email, 
-                    role: data.user.account_type, 
-                    token: data.access_token,
-                    job: data.user.job,
-                    location: data.user.location,
-                    about: data.user.about,
-                    avatar: data.user.avatar
+                    email: data.user.email,
+                    phone: data.user.phone, 
+                    roles: data.user.roles,
+                    role: data.user.roles ? data.user.roles[0] : (data.user.account_type || 'client'),
+                    token: data.access_token || data.token
                 };
-                localStorage.setItem(this.storageKey, JSON.stringify(currentUser));
-                return { success: true, user: currentUser };
-            }
-            
-            // Si l'API renvoie une erreur mais que c'est un compte de simulation, on l'autorise (Mode Démo)
-            const localUsers = this.getUsers();
-            const simulatedUser = localUsers.find(u => u.email === normalizedEmail && u.password === password);
-            
-            if (simulatedUser) {
-                console.log("Connexion via mode simulation (Démo)");
-                const currentUser = { ...simulatedUser, token: 'simulated-token-' + Date.now() };
-                localStorage.setItem(this.storageKey, JSON.stringify(currentUser));
-                return { success: true, user: currentUser };
-            }
 
-            return { success: false, message: data.message || 'Identifiants incorrects.' };
+                if (!currentUser.token || currentUser.token === 'undefined' || currentUser.token === 'null') {
+                    return { success: false, message: 'Erreur: Jeton d\'accès invalide reçu du serveur.' };
+                }
+
+                localStorage.setItem(this.storageKey, JSON.stringify(currentUser));
+                return { success: true, user: currentUser };
+            }
+            
+            return { 
+                success: false, 
+                message: data.message || 'Identifiants incorrects.',
+                requires_verification: data.requires_verification || false,
+                identifier: data.identifier,
+                email: data.email,
+                phone: data.phone,
+                otp_channel: data.otp_channel
+            };
 
         } catch (error) {
             console.error('Erreur de connexion API:', error);
-            
-            // Fallback total sur la simulation si le serveur est éteint
-            const localUsers = this.getUsers();
-            const simulatedUser = localUsers.find(u => u.email === normalizedEmail && u.password === password);
-            
-            if (simulatedUser) {
-                console.log("Serveur injoignable : Mode simulation activé");
-                const currentUser = { ...simulatedUser, token: 'simulated-token-' + Date.now() };
-                localStorage.setItem(this.storageKey, JSON.stringify(currentUser));
-                return { success: true, user: currentUser };
-            }
-
             return { 
                 success: false, 
-                message: 'Le serveur est injoignable et ce compte n\'existe pas en mode simulation.' 
+                message: 'Le serveur est injoignable. Veuillez vérifier votre connexion.' 
             };
         }
     },
@@ -125,15 +151,15 @@ const AuthManager = {
             const data = await response.json();
 
             if (response.ok) {
-                const currentUser = { 
-                    id: data.user.id, 
-                    name: data.user.name, 
-                    email: data.user.email, 
-                    role: data.user.account_type, 
-                    token: data.access_token 
+                return {
+                    success: true,
+                    message: data.message,
+                    email: data.email,
+                    phone: data.phone,
+                    identifier: data.identifier || data.email || data.phone,
+                    otp_channel: data.otp_channel || (data.email ? 'email' : 'sms'),
+                    debug_otp: data.debug_otp
                 };
-                localStorage.setItem(this.storageKey, JSON.stringify(currentUser));
-                return { success: true, user: currentUser };
             }
             
             return { 
@@ -144,21 +170,80 @@ const AuthManager = {
 
         } catch (error) {
             console.error('Erreur d\'inscription API:', error);
+            return { success: false, message: 'Serveur injoignable pendant l\'inscription.' };
+        }
+    },
+
+    async verifyOTP(identifier, otp) {
+        try {
+            const response = await fetch(`${this.apiUrl}/verify-otp`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({ identifier, otp })
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                const currentUser = { 
+                    id: data.user.id, 
+                    name: data.user.name, 
+                    email: data.user.email,
+                    phone: data.user.phone, 
+                    roles: data.user.roles,
+                    role: data.user.roles ? data.user.roles[0] : (data.user.account_type || 'client'),
+                    token: data.access_token || data.token
+                };
+                localStorage.setItem(this.storageKey, JSON.stringify(currentUser));
+                return { success: true, user: currentUser };
+            }
             
-            // Simulation d'inscription si le serveur est éteint (Mode Démo)
-            const newUser = {
-                id: 'sim_' + Date.now(),
-                ...userData,
-                role: userData.account_type,
-                token: 'sim-token-' + Date.now()
+            return { success: false, message: data.message || 'Code invalide.' };
+
+        } catch (error) {
+            console.error('Erreur verifyOTP API:', error);
+            return { success: false, message: 'Serveur injoignable.' };
+        }
+    },
+
+    async resendOTP(identifier, otpChannel = null) {
+        try {
+            const payload = { identifier };
+            if (otpChannel) payload.otp_channel = otpChannel;
+
+            const response = await fetch(`${this.apiUrl}/resend-otp`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json();
+            return {
+                success: response.ok && !!data.success,
+                message: data.message || (response.ok ? 'Code renvoye.' : 'Erreur renvoi OTP.'),
+                identifier: data.identifier || identifier,
+                otp_channel: data.otp_channel || otpChannel,
+                debug_otp: data.debug_otp
             };
-            
-            const users = this.getUsers();
-            users.push(newUser);
-            localStorage.setItem(this.usersKey, JSON.stringify(users));
-            localStorage.setItem(this.storageKey, JSON.stringify(newUser));
-            
-            return { success: true, user: newUser, message: 'Inscription réussie (Mode Simulation)' };
+        } catch (error) {
+            console.error('Erreur resendOTP API:', error);
+            return { success: false, message: 'Serveur injoignable.' };
+        }
+    },
+    async forgotPassword(email) {
+        try {
+            const response = await fetch(`${this.apiUrl}/password/email`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({ email })
+            });
+
+            const data = await response.json();
+            return { success: response.ok, message: data.message };
+
+        } catch (error) {
+            console.error('Erreur forgotPassword API:', error);
+            return { success: false, message: 'Serveur injoignable.' };
         }
     },
 
@@ -168,35 +253,15 @@ const AuthManager = {
 
     async logout() {
         localStorage.removeItem(this.storageKey);
-        window.location.href = 'index.html';
-    },
-
-    getDashboardUrl(user = null) {
-        const currentUser = user || this.getCurrentUser();
-        const role = currentUser?.role || currentUser?.account_type;
-
-        if (role === 'artisan') return 'dashboard-artisan.html';
-        if (role === 'admin') return 'admin-kyc.html';
-        return 'dashboard-client.html';
+        AuthManager.redirectionAccueil();
     },
 
     requireAuth(resumeUrl = null, type = 'login') {
         if (!this.isAuthenticated()) {
-            let url = 'auth.html';
-            const params = [];
-            
-            if (type) {
-                params.push(`type=${type}`);
-            }
             if (resumeUrl) {
-                params.push(`redirect=${encodeURIComponent(resumeUrl)}`);
+                sessionStorage.setItem('post_auth_redirect', resumeUrl);
             }
-            
-            if (params.length > 0) {
-                url += '?' + params.join('&');
-            }
-            
-            window.location.href = url;
+            this.showAuthModal(type, true);
             return false;
         }
         return true;
@@ -204,7 +269,7 @@ const AuthManager = {
 
     async refreshCurrentUser() {
         const user = this.getCurrentUser();
-        if (!user || !user.token || user.token.startsWith('simulated-')) return user;
+        if (!user || !user.token || user.token.startsWith('sim-')) return user;
 
         try {
             const response = await fetch(`${this.apiUrl}/profile`, {
@@ -217,14 +282,12 @@ const AuthManager = {
 
             if (response.ok) {
                 const data = await response.json();
-                const updatedUser = { 
-                    ...user, 
-                    name: data.user.name, 
-                    role: data.user.account_type,
-                    job: data.user.job,
-                    location: data.user.location,
-                    about: data.user.about,
-                    avatar: data.user.avatar
+                const updatedUser = {
+                    ...user,
+                    ...data.user,
+                    roles: data.user.roles || user.roles,
+                    role: data.user.account_type || data.user.roles?.[0] || user.role,
+                    token: user.token
                 };
                 localStorage.setItem(this.storageKey, JSON.stringify(updatedUser));
                 return updatedUser;
@@ -258,7 +321,6 @@ const AuthManager = {
             const data = await response.json();
 
             if (response.ok) {
-                // Mettre à jour l'utilisateur stocké localement
                 const updatedUser = { 
                     ...user, 
                     name: data.user.name, 
@@ -275,62 +337,233 @@ const AuthManager = {
             return { success: false, message: data.message || 'Erreur lors de la mise à jour.' };
 
         } catch (error) {
-            console.error('Erreur API Profile (Mode Simulation):', error);
-            
-            // Helper to convert File to Base64
-            const fileToBase64 = (file) => new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.readAsDataURL(file);
-                reader.onload = () => resolve(reader.result);
-                reader.onerror = error => reject(error);
-            });
-
-            // Mode Simulation
-            let updatedUser = { ...user };
-            
-            if (profileData instanceof FormData) {
-                // We use for...of with await to handle Base64 conversion
-                for (let [key, value] of profileData.entries()) {
-                    if (value instanceof File) {
-                        try {
-                            const b64 = await fileToBase64(value);
-                            if (key === 'portfolio_images[]') {
-                                if (!updatedUser.portfolio) updatedUser.portfolio = [];
-                                updatedUser.portfolio.push(b64);
-                            } else {
-                                updatedUser[key] = b64;
-                            }
-                        } catch (e) {
-                            console.error("Erreur conversion Base64", e);
-                        }
-                    } else if (key !== '_method') {
-                        updatedUser[key] = value;
-                    }
-                }
-            } else {
-                updatedUser = { ...user, ...profileData };
-            }
-            
-            // 1. Update current logged in user
-            localStorage.setItem(this.storageKey, JSON.stringify(updatedUser));
-
-            // 2. Sync with the global artisans list for simulation
-            const artisans = JSON.parse(localStorage.getItem('artisan_users') || '[]');
-            const idx = artisans.findIndex(a => String(a.id) === String(updatedUser.id));
-            if (idx !== -1) {
-                artisans[idx] = { ...artisans[idx], ...updatedUser };
-            } else {
-                artisans.push(updatedUser);
-            }
-            localStorage.setItem('artisan_users', JSON.stringify(artisans));
-
-            return { success: true, user: updatedUser, message: 'Profil mis à jour localement (Mode Démo)' };
+            console.error('Erreur API Profile:', error);
+            return { success: false, message: 'Erreur réseau lors de la mise à jour.' };
         }
     },
 
-    showAuthModal(type = 'login') {
-        window.location.href = `auth.html?type=${type}`;
+    showAuthModal(type = 'login', hardBlocking = false) {
+        if (typeof AuthModal !== 'undefined') {
+            AuthModal.open(type === 'register' ? 'register' : type, hardBlocking);
+        } else if (typeof openAuthModal === 'function') {
+            openAuthModal(type === 'register' ? 'signup' : type);
+        } else {
+            window.location.href = `auth.html?type=${type}&redirect=${encodeURIComponent(window.location.href)}`;
+        }
+    },
+
+    checkPageAccess() {
+        if (this.isAuthenticated()) return true;
+
+        const publicPages = ['index.html', 'auth.html', 'search.html', 'profile-artisan.html', '/', ''];
+        const path = window.location.pathname;
+        const currentPage = path.split('/').pop() || 'index.html';
+        
+        if (!publicPages.includes(currentPage)) {
+            console.log("Accès restreint à " + currentPage + " : Activation du modal d'authentification");
+            sessionStorage.setItem('post_auth_redirect', window.location.href);
+            
+            setTimeout(() => {
+                this.showAuthModal('login', true);
+            }, 100);
+            return false;
+        }
+        return true;
+    },
+
+    handleProtectedAction(callback, redirectUrl = null) {
+        if (this.isAuthenticated()) {
+            if (callback) callback();
+            else if (redirectUrl) window.location.href = redirectUrl;
+            return true;
+        } else {
+            if (redirectUrl) {
+                sessionStorage.setItem('post_auth_redirect', redirectUrl);
+            } else if (!callback) {
+                sessionStorage.setItem('post_auth_redirect', window.location.href);
+            }
+            
+            const publicPages = ['index.html', 'auth.html', '/', ''];
+            const path = window.location.pathname;
+            const currentPage = path.split('/').pop() || 'index.html';
+            const isProtectedPage = !publicPages.includes(currentPage);
+            
+            this.showAuthModal('login', isProtectedPage);
+            return false;
+        }
+    },
+
+    getDashboardUrl(user = null) {
+        const currentUser = user || this.getCurrentUser();
+        const activeMode = localStorage.getItem('active_mode');
+        const role = activeMode || currentUser?.role || currentUser?.account_type;
+
+        if (role === 'artisan') return 'dashboard-artisan.html';
+        if (role === 'admin') return 'admin-kyc.html';
+        return 'dashboard-client.html';
+    },
+
+    handlePostAuthRedirect(user = null) {
+        const redirectUrl = sessionStorage.getItem('post_auth_redirect');
+        if (redirectUrl) {
+            sessionStorage.removeItem('post_auth_redirect');
+            window.location.href = redirectUrl;
+        } else {
+            window.location.href = this.getDashboardUrl(user);
+        }
     }
 };
 
+// --- NETTOYAGE DES DONNÉES DE SIMULATION ---
+// Si on trouve des jetons de simulation, on déconnecte l'utilisateur
+(function() {
+    const user = AuthManager.getCurrentUser();
+    if (user && user.token && (user.token.startsWith('sim-') || user.token.startsWith('simulated-'))) {
+        console.warn("DEBUG: Jeton de simulation détecté. Nettoyage du localStorage...");
+        localStorage.removeItem('currentUser');
+        localStorage.removeItem('artisan_accounts');
+        localStorage.removeItem('artisan_users');
+    }
+})();
+
+Object.assign(AuthManager, {
+    getCurrentMode() {
+        const mode = localStorage.getItem('active_mode');
+        const user = this.getCurrentUser();
+        if (mode && (!user?.roles || user.roles.includes(mode))) return mode;
+        return user?.role || 'client';
+    },
+
+    setActiveMode(mode) {
+        const user = this.getCurrentUser();
+        if (!user) return;
+
+        const roles = user.roles || [];
+        if (roles.length && !roles.includes(mode)) return;
+
+        user.role = mode;
+        localStorage.setItem('active_mode', mode);
+        localStorage.setItem(this.storageKey, JSON.stringify(user));
+    },
+
+    async switchMode(mode) {
+        const user = this.getCurrentUser();
+        if (!user || !user.token) {
+            this.showAuthModal('login', true);
+            return;
+        }
+
+        if (!user.roles || !user.roles.includes(mode)) {
+            alert("Vous n'avez pas encore le profil " + mode + ".");
+            return;
+        }
+
+        try {
+            const response = await fetch(`${this.apiUrl}/roles/switch`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'Authorization': `Bearer ${user.token}`
+                },
+                body: JSON.stringify({ role: mode })
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok || data.success === false) {
+                alert(data.message || 'Impossible de changer de mode.');
+                return;
+            }
+        } catch (error) {
+            console.warn('Bascule role API indisponible, bascule locale conservee.', error);
+        }
+
+        this.setActiveMode(mode);
+        window.location.href = this.getDashboardUrl({ ...user, role: mode });
+    },
+
+    async enableRole(role, payload = {}) {
+        const user = this.getCurrentUser();
+        if (!user || !user.token) {
+            this.showAuthModal('login', true);
+            return { success: false, message: 'Non authentifie.' };
+        }
+
+        const endpoint = role === 'artisan' ? 'enable-artisan' : 'enable-client';
+
+        try {
+            const response = await fetch(`${this.apiUrl}/roles/${endpoint}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'Authorization': `Bearer ${user.token}`
+                },
+                body: JSON.stringify(payload)
+            });
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok || data.success === false) {
+                return { success: false, message: data.message || 'Impossible d activer ce profil.' };
+            }
+
+            const updatedUser = {
+                ...user,
+                ...data.user,
+                roles: data.roles || data.user?.roles || user.roles || [],
+                role: data.active_role || role,
+                token: user.token
+            };
+
+            localStorage.setItem(this.storageKey, JSON.stringify(updatedUser));
+            localStorage.setItem('active_mode', data.active_role || role);
+
+            return { success: true, user: updatedUser, dashboard_url: data.dashboard_url };
+        } catch (error) {
+            console.error('Erreur activation role:', error);
+            return { success: false, message: 'Serveur injoignable pendant l activation du profil.' };
+        }
+    },
+
+    async enableRoleAndRedirect(role, payload = {}) {
+        const result = await this.enableRole(role, payload);
+        if (!result.success) {
+            alert(result.message || 'Action impossible pour le moment.');
+            return result;
+        }
+
+        window.location.href = result.dashboard_url || this.getDashboardUrl(result.user);
+        return result;
+    },
+
+    getDashboardUrl(user = null) {
+        const currentUser = user || this.getCurrentUser();
+        const activeMode = localStorage.getItem('active_mode');
+        const roles = currentUser?.roles || [];
+        const role = (activeMode && (!roles.length || roles.includes(activeMode)))
+            ? activeMode
+            : (currentUser?.role || currentUser?.account_type);
+
+        if (role === 'artisan') return 'dashboard-artisan.html';
+        if (role === 'admin') return 'admin-kyc.html';
+        return 'dashboard-client.html';
+    }
+});
+
 window.AuthManager = AuthManager;
+
+// --- INTERCEPTEUR GLOBAL DES REQUÊTES FETCH ---
+// Si l'API renvoie une erreur 401 (Non autorisé / Token expiré), on déconnecte proprement l'utilisateur.
+(function() {
+    const originalFetch = window.fetch;
+    window.fetch = async function(...args) {
+        const response = await originalFetch.apply(this, args);
+        
+        // Si l'API renvoie 401 et qu'on n'est pas déjà en train de faire un POST /login
+        if (response.status === 401 && !args[0].toString().includes('/login')) {
+            console.warn("DEBUG: Jeton expiré ou invalide (Erreur 401). Déconnexion automatique...");
+            AuthManager.logout();
+        }
+        
+        return response;
+    };
+})();

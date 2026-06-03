@@ -6,10 +6,15 @@ use Illuminate\Database\Eloquent\Model;
 
 class ArtisanService extends Model
 {
-    protected $fillable = ['user_id', 'name', 'price', 'description'];
+    protected $fillable = ['artisan_id', 'name', 'price_min', 'price_max', 'description'];
 
-    public function user()
+    protected $casts = [
+        'price_min' => 'decimal:2',
+        'price_max' => 'decimal:2',
+    ];
+
+    public function artisan()
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(Artisan::class);
     }
 }

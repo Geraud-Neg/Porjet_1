@@ -150,7 +150,7 @@ const AuthModal = {
                                     <div class="group">
                                         <div class="flex justify-between mb-3 ml-5 pr-5">
                                             <label class="text-[10px] font-black text-white/30 uppercase tracking-[0.3em]">Mot de passe</label>
-                                            <a href="#" class="text-[9px] font-black text-secondary uppercase hover:underline">Oublié ?</a>
+                                            <a href="#" onclick="AuthModal.switchTab('forgot')" class="text-[9px] font-black text-secondary uppercase hover:underline">Oublié ?</a>
                                         </div>
                                         <input type="password" id="modal-login-password" class="modal-input-field" placeholder="••••••••">
                                     </div>
@@ -202,8 +202,41 @@ const AuthModal = {
                                     </div>
                                     <input type="password" id="modal-reg-password" class="modal-input-field" placeholder="Mot de passe">
                                 </div>
-                                <input type="email" id="modal-reg-email" class="modal-input-field" placeholder="Email (Optionnel)">
+                                <input type="email" id="modal-reg-email" class="modal-input-field" placeholder="Email (Obligatoire pour OTP)">
                                 <button type="submit" id="modal-btn-register-submit" class="modal-btn-primary !mt-12">S'inscrire</button>
+                            </form>
+                        </div>
+
+                        <!-- Forgot Password Container -->
+                        <div id="modal-forgot-container" class="hidden space-y-8">
+                            <div class="text-center">
+                                <h3 class="text-4xl font-black text-white font-outfit mb-3 tracking-tight">Récupération</h3>
+                                <p class="text-white/30 text-sm font-medium">Entrez votre email pour recevoir un lien de réinitialisation.</p>
+                            </div>
+                            <form onsubmit="AuthModal.handleForgotPassword(event)" class="space-y-8">
+                                <div id="modal-forgot-error" class="hidden p-5 rounded-2xl text-[11px] font-bold text-center"></div>
+                                <div class="group">
+                                    <label class="block text-[10px] font-black text-white/30 mb-3 ml-5 uppercase tracking-[0.3em]">Email du compte</label>
+                                    <input type="email" id="modal-forgot-email" class="modal-input-field" placeholder="votre@email.com" required>
+                                </div>
+                                <button type="submit" id="modal-forgot-submit" class="modal-btn-primary">Envoyer le lien</button>
+                                <p onclick="AuthModal.switchTab('login')" class="text-center text-[10px] text-white/20 uppercase tracking-widest font-bold cursor-pointer hover:text-white transition-colors">Retour à la connexion</p>
+                            </form>
+                        </div>
+
+                        <!-- OTP Container -->
+                        <div id="modal-otp-container" class="hidden space-y-8">
+                            <div class="text-center">
+                                <h3 class="text-4xl font-black text-white font-outfit mb-3 tracking-tight">Vérification</h3>
+                                <p class="text-white/30 text-sm font-medium">Entrez le code a 6 chiffres envoye a <br><span id="modal-otp-email-display" class="text-secondary" data-otp-channel="email">votre email</span></p>
+                            </div>
+                            <form onsubmit="AuthModal.handleVerifyOTP(event)" class="space-y-8">
+                                <div id="modal-otp-error" class="hidden p-5 bg-red-500/10 border border-red-500/10 text-red-400 rounded-2xl text-[11px] font-bold text-center"></div>
+                                <div class="flex justify-center">
+                                    <input type="text" id="modal-otp-code" class="modal-input-field text-center text-3xl font-black tracking-[0.5em] w-64" placeholder="000000" maxlength="6">
+                                </div>
+                                <button type="submit" id="modal-otp-submit" class="modal-btn-primary">Vérifier le compte</button>
+                                <p onclick="AuthModal.handleResendOTP()" class="text-center text-[10px] text-white/20 uppercase tracking-widest font-bold cursor-pointer hover:text-white transition-colors">Renvoyer le code</p>
                             </form>
                         </div>
                     </div>
@@ -229,7 +262,7 @@ const AuthModal = {
 
     close() {
         if (this.isHardBlocking) {
-            window.location.href = 'index.html';
+            AuthManager.redirectionAccueil();
             return;
         }
         const modal = document.getElementById(this.modalId);
@@ -243,18 +276,44 @@ const AuthModal = {
     switchTab(tab) {
         const loginContainer = document.getElementById('modal-login-container');
         const signupContainer = document.getElementById('modal-signup-container');
+        const otpContainer = document.getElementById('modal-otp-container');
+        const forgotContainer = document.getElementById('modal-forgot-container');
         const btnLogin = document.getElementById('modal-btn-login');
         const btnSignup = document.getElementById('modal-btn-signup');
         const slider = document.getElementById('modal-auth-slider');
         const welcomeTitle = document.getElementById('modal-welcome-title');
         const welcomeDesc = document.getElementById('modal-welcome-desc');
 
-        if (!loginContainer || !signupContainer) return;
+        if (!loginContainer || !signupContainer || !otpContainer || !forgotContainer) return;
 
         const isLogin = tab === 'login';
+        const isRegister = tab === 'register';
+        const isOTP = tab === 'otp';
+        const isForgot = tab === 'forgot';
+
         loginContainer.classList.toggle('hidden', !isLogin);
-        signupContainer.classList.toggle('hidden', isLogin);
+        signupContainer.classList.toggle('hidden', !isRegister);
+        otpContainer.classList.toggle('hidden', !isOTP);
+        forgotContainer.classList.toggle('hidden', !isForgot);
         
+        // Hide switcher if OTP or Forgot (sécurisé : vérif null)
+        const switcher = document.querySelector('.relative.flex.bg-white\\/5');
+        if (switcher) {
+            switcher.style.display = (isOTP || isForgot) ? 'none' : 'flex';
+        }
+
+        if (isOTP) {
+            welcomeTitle.innerHTML = 'Sécurité <br><span class="font-light italic text-white/50">maximale.</span>';
+            welcomeDesc.innerText = 'Veuillez valider votre identité pour activer votre accès.';
+            return;
+        }
+
+        if (isForgot) {
+            welcomeTitle.innerHTML = 'Accès <br><span class="font-light italic text-white/50">perdu ?</span>';
+            welcomeDesc.innerText = 'Ne vous inquiétez pas, nous allons vous aider à le retrouver.';
+            return;
+        }
+
         slider.style.transform = isLogin ? 'translateX(0)' : 'translateX(calc(100% + 4px))';
         
         btnLogin.classList.toggle('font-black', isLogin);
@@ -290,6 +349,21 @@ const AuthModal = {
         try {
             const result = await AuthManager.login(phone, password);
             if (!result.success) {
+                if (result.requires_verification) {
+                    const otpDisplay = document.getElementById('modal-otp-email-display');
+                    if (otpDisplay) {
+                        otpDisplay.innerText = result.identifier || result.email || result.phone;
+                        otpDisplay.dataset.otpChannel = result.otp_channel || (result.email ? 'email' : 'sms');
+                    }
+                    this.switchTab('otp');
+
+                    const otpErrorDiv = document.getElementById('modal-otp-error');
+                    if (otpErrorDiv) {
+                        otpErrorDiv.innerText = "Votre compte n'est pas encore vérifié. Veuillez valider le code OTP.";
+                        otpErrorDiv.classList.remove('hidden');
+                    }
+                    return;
+                }
                 errorDiv.classList.remove('bg-green-500/10', 'border-green-500/20', 'text-green-400');
                 errorDiv.classList.add('bg-red-500/10', 'border-red-500/10', 'text-red-400');
                 errorDiv.innerText = result.message;
@@ -305,6 +379,7 @@ const AuthModal = {
             submitBtn.innerHTML = '<i class="fa-solid fa-circle-check mr-3"></i>Connexion réussie';
             setTimeout(() => AuthManager.handlePostAuthRedirect(result.user), 700);
         } catch (e) {
+            console.error(e);
             errorDiv.classList.remove('bg-green-500/10', 'border-green-500/20', 'text-green-400');
             errorDiv.classList.add('bg-red-500/10', 'border-red-500/10', 'text-red-400');
             errorDiv.innerText = 'Erreur de connexion. Veuillez réessayer.';
@@ -349,9 +424,9 @@ const AuthModal = {
 
         const userData = {
             name: `${firstname} ${lastname}`,
-            whatsapp_number: whatsapp,
+            phone: whatsapp,
             password: password,
-            account_type: role
+            roles: [role]
         };
 
         if (email) userData.email = email;
@@ -364,8 +439,24 @@ const AuthModal = {
                 errorDiv.classList.remove('hidden');
                 return;
             }
-            userData.job = metierEl.value;
-            userData.location = localiteEl.value.trim();
+            userData.metier = metierEl.value;
+            userData.ville = localiteEl.value.trim();
+        }
+
+        if (navigator.geolocation) {
+            try {
+                const position = await new Promise((resolve, reject) => {
+                    navigator.geolocation.getCurrentPosition(resolve, reject, {
+                        enableHighAccuracy: true,
+                        timeout: 5000,
+                        maximumAge: 300000
+                    });
+                });
+                userData.latitude = position.coords.latitude;
+                userData.longitude = position.coords.longitude;
+            } catch (e) {
+                console.warn("Position non disponible pendant l'inscription");
+            }
         }
 
         const btn = document.getElementById('modal-btn-register-submit');
@@ -376,10 +467,16 @@ const AuthModal = {
         try {
             const result = await AuthManager.register(userData);
             if (result.success) {
-                // AuthManager.register gère déjà la redirection post-inscription si nécessaire.
-                // Sinon, recharger la page
-                if (!sessionStorage.getItem('post_auth_redirect')) {
-                    window.location.reload();
+                // Succès : Passer à l'écran OTP
+                const otpDisplay = document.getElementById('modal-otp-email-display');
+                otpDisplay.innerText = result.identifier || result.email || result.phone;
+                otpDisplay.dataset.otpChannel = result.otp_channel || (result.email ? 'email' : 'sms');
+                this.switchTab('otp');
+                
+                // En mode debug, on peut pré-remplir le code pour faciliter les tests
+                if (result.debug_otp) {
+                    console.log("DEBUG OTP:", result.debug_otp);
+                    // document.getElementById('modal-otp-code').value = result.debug_otp;
                 }
             } else {
                 errorDiv.innerText = result.message || "Erreur lors de l'inscription.";
@@ -393,6 +490,105 @@ const AuthModal = {
             errorDiv.classList.remove('hidden');
             btn.innerHTML = originalText;
             btn.disabled = false;
+        }
+    },
+
+    async handleVerifyOTP(event) {
+        event.preventDefault();
+        const otp = document.getElementById('modal-otp-code').value.trim();
+        const identifier = document.getElementById('modal-otp-email-display').innerText;
+        const btn = document.getElementById('modal-otp-submit');
+        const errorDiv = document.getElementById('modal-otp-error');
+
+        if (otp.length !== 6) {
+            errorDiv.innerText = "Veuillez entrer un code à 6 chiffres.";
+            errorDiv.classList.remove('hidden');
+            return;
+        }
+
+        errorDiv.classList.add('hidden');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-3"></i>Vérification...';
+
+        try {
+            const result = await AuthManager.verifyOTP(identifier, otp);
+            if (result.success) {
+                errorDiv.classList.remove('bg-red-500/10', 'text-red-400');
+                errorDiv.classList.add('bg-green-500/10', 'border-green-500/20', 'text-green-400');
+                errorDiv.innerText = "Compte vérifié ! Redirection...";
+                errorDiv.classList.remove('hidden');
+                
+                setTimeout(() => {
+                    AuthManager.handlePostAuthRedirect(result.user);
+                }, 1500);
+            } else {
+                errorDiv.innerText = result.message || "Code invalide.";
+                errorDiv.classList.remove('hidden');
+                btn.disabled = false;
+                btn.innerHTML = 'Vérifier le compte';
+            }
+        } catch (e) {
+            errorDiv.innerText = "Erreur réseau.";
+            errorDiv.classList.remove('hidden');
+            btn.disabled = false;
+            btn.innerHTML = 'Vérifier le compte';
+        }
+    },
+
+    async handleResendOTP() {
+        const display = document.getElementById('modal-otp-email-display');
+        const errorDiv = document.getElementById('modal-otp-error');
+        const identifier = display ? display.innerText.trim() : '';
+        const otpChannel = display ? display.dataset.otpChannel : null;
+
+        if (!identifier) return;
+
+        errorDiv.classList.add('hidden');
+        const result = await AuthManager.resendOTP(identifier, otpChannel);
+        errorDiv.innerText = result.message || (result.success ? 'Code renvoye.' : 'Erreur lors du renvoi.');
+        errorDiv.classList.remove('hidden');
+
+        if (result.success) {
+            errorDiv.classList.remove('bg-red-500/10', 'text-red-400');
+            errorDiv.classList.add('bg-green-500/10', 'border-green-500/20', 'text-green-400');
+            if (result.debug_otp) console.log('DEBUG OTP:', result.debug_otp);
+        } else {
+            errorDiv.classList.remove('bg-green-500/10', 'border-green-500/20', 'text-green-400');
+            errorDiv.classList.add('bg-red-500/10', 'text-red-400');
+        }
+    },
+    async handleForgotPassword(event) {
+        event.preventDefault();
+        const email = document.getElementById('modal-forgot-email').value.trim();
+        const btn = document.getElementById('modal-forgot-submit');
+        const errorDiv = document.getElementById('modal-forgot-error');
+
+        if (!email) return;
+
+        errorDiv.classList.add('hidden');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-3"></i>Envoi...';
+
+        try {
+            const result = await AuthManager.forgotPassword(email);
+            if (result.success) {
+                errorDiv.classList.remove('bg-red-500/10', 'text-red-400');
+                errorDiv.classList.add('bg-green-500/10', 'border-green-500/20', 'text-green-400');
+                errorDiv.innerText = "Lien envoyé ! Vérifiez votre boîte mail.";
+                errorDiv.classList.remove('hidden');
+            } else {
+                errorDiv.classList.remove('bg-green-500/10', 'text-green-400');
+                errorDiv.classList.add('bg-red-500/10', 'text-red-400');
+                errorDiv.innerText = result.message || "Email inconnu.";
+                errorDiv.classList.remove('hidden');
+                btn.disabled = false;
+                btn.innerHTML = 'Envoyer le lien';
+            }
+        } catch (e) {
+            errorDiv.innerText = "Erreur réseau.";
+            errorDiv.classList.remove('hidden');
+            btn.disabled = false;
+            btn.innerHTML = 'Envoyer le lien';
         }
     }
 };

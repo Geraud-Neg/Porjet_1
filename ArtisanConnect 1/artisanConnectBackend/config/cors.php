@@ -19,7 +19,16 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['http://localhost', 'http://127.0.0.1', 'http://localhost:8000'],
+    'allowed_origins' => array_filter([
+        'http://localhost',
+        'http://127.0.0.1',
+        'http://localhost:8000',
+        'http://127.0.0.1:8000',
+        'http://localhost:5500',
+        'http://127.0.0.1:5500',
+        env('APP_URL'),
+        env('FRONTEND_URL'),
+    ]),
 
     'allowed_origins_patterns' => [],
 

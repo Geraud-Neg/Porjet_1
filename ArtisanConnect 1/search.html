@@ -1,17 +1,25 @@
 <!DOCTYPE html>
 <html lang="fr">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Recherche d'Artisans - ArtisanConnect</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="js/tailwind-config.js"></script>
     <script src="js/auth-v2.js?v=4"></script>
-    <script src="js/auth-modal-shared.js?v=4"></script>
+    <script src="js/auth-modal-shared.js?v=20260510-modal-fix"></script>
     <script src="js/favorites-manager.js"></script>
     <script src="js/theme-manager.js"></script>
+    <!-- Leaflet Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <style type="text/tailwindcss">
         html { scroll-behavior: smooth; }
         body { background-color: theme('colors.background'); }
@@ -49,8 +57,23 @@
         .dark .glass { background-color: rgba(17, 24, 39, 0.9) !important; border-color: #1f2937 !important; }
         .dark hr { border-color: #1f2937 !important; }
         .dark nav { background-color: #111827 !important; border-color: #1f2937 !important; }
+
+        .artisan-name-service-tooltip {
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            color: #1f2937;
+            border-radius: 9999px;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 10px;
+        }
+        .artisan-name-service-tooltip:before {
+            border-top-color: #ffffff !important;
+        }
     </style>
 </head>
+
 <body class="font-sans text-text antialiased bg-background">
 
     <!-- Navbar -->
@@ -58,36 +81,47 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-20">
                 <div class="flex-shrink-0 flex items-center cursor-pointer">
-                    <span class="text-primary text-2xl font-bold font-poppins"><i class="fa-solid fa-hammer mr-2 text-secondary"></i>ArtisanConnect</span>
+                    <span class="text-primary text-2xl font-bold font-poppins"><i
+                            class="fa-solid fa-hammer mr-2 text-secondary"></i>ArtisanConnect</span>
                 </div>
-                
+
                 <div class="hidden md:flex flex-1 max-w-2xl mx-8">
                     <!-- Global Search Bar in Nav -->
-                    <div class="flex w-full bg-gray-50/50 rounded-full border border-gray-200 overflow-hidden focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary transition-all">
+                    <div
+                        class="flex w-full bg-gray-50/50 rounded-full border border-gray-200 overflow-hidden focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary transition-all">
                         <div class="flex items-center pl-4 pr-2">
-                             <i class="fa-solid fa-magnifying-glass text-gray-400 text-xs"></i>
+                            <i class="fa-solid fa-magnifying-glass text-gray-400 text-xs"></i>
                         </div>
-                        <input type="text" id="nav-search-input" placeholder="Métier, service, nom..." class="w-full px-2 py-2 bg-transparent focus:outline-none text-sm font-medium">
+                        <input type="text" id="nav-search-input" placeholder="Métier, service, nom..."
+                            class="w-full px-2 py-2 bg-transparent focus:outline-none text-sm font-medium">
                         <div class="w-px h-4 bg-gray-200 self-center mx-2"></div>
-                        <div class="flex items-center px-2">
-                             <i class="fa-solid fa-location-dot text-gray-400 text-xs"></i>
-                        </div>
-                        <input type="text" id="nav-location-input" placeholder="Lieu" class="w-1/3 px-2 py-2 bg-transparent focus:outline-none text-sm font-medium">
-                        <button onclick="performNavSearch()" class="bg-primary hover:bg-primary-dark text-white px-6 py-2 transition-smooth">
+                        <button type="button" onclick="useCurrentLocation()"
+                            class="flex items-center px-2 text-gray-400 hover:text-primary transition-smooth"
+                            title="Utiliser ma position">
+                            <i class="fa-solid fa-location-crosshairs text-xs"></i>
+                        </button>
+                        <input type="text" id="nav-location-input" placeholder="Lieu"
+                            class="w-1/3 px-2 py-2 bg-transparent focus:outline-none text-sm font-medium">
+                        <button onclick="performNavSearch()"
+                            class="bg-primary hover:bg-primary-dark text-white px-6 py-2 transition-smooth">
                             <i class="fa-solid fa-arrow-right"></i>
                         </button>
                     </div>
                 </div>
 
-                <div class="hidden md:flex items-center space-x-6">
-                    <a href="index.html" class="text-gray-600 dark:text-gray-400 font-medium hover:text-primary transition-smooth">Accueil</a>
+                <div class="hidden md:flex items-center space-x-6" id="nav-auth-container">
+                    <a href="index.html"
+                        class="text-gray-600 dark:text-gray-400 font-medium hover:text-primary transition-smooth">Accueil</a>
                     <!-- Theme Toggle -->
-                    <button onclick="ThemeManager.toggle()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-smooth text-gray-600 dark:text-gray-400" title="Changer de thème">
+                    <button onclick="ThemeManager.toggle()"
+                        class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-smooth text-gray-600 dark:text-gray-400"
+                        title="Changer de thème">
                         <i class="fa-solid fa-moon theme-moon-icon"></i>
                         <i class="fa-solid fa-sun theme-sun-icon hidden"></i>
                     </button>
-                    <div class="flex items-center space-x-4 border-l border-gray-200 dark:border-gray-800 pl-6">
-                        <button onclick="AuthManager.showAuthModal('login')" class="text-gray-600 dark:text-gray-400 font-medium hover:text-primary transition-smooth">Connexion</button>
+                    <div class="flex items-center space-x-4 border-l border-gray-200 dark:border-gray-800 pl-6" id="nav-auth-buttons">
+                        <button onclick="AuthManager.showAuthModal('login')"
+                            class="text-gray-600 dark:text-gray-400 font-medium hover:text-primary transition-smooth">Connexion</button>
                         <button onclick="AuthManager.showAuthModal('register')" class="btn-primary">Inscription</button>
                     </div>
                 </div>
@@ -105,19 +139,24 @@
         <div class="md:hidden hidden bg-white shadow-xl absolute w-full z-50 border-t border-gray-200" id="mobile-menu">
             <div class="px-4 py-4 space-y-4">
                 <!-- Mobile Search -->
-                <div class="flex flex-col space-y-2">
-                    <input type="text" placeholder="Métier, service, nom..." class="w-full px-4 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary text-sm">
-                    <input type="text" placeholder="Lieu" class="w-full px-4 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary text-sm">
-                    <button class="bg-primary hover:bg-primary-dark text-white px-4 py-2 rounded transition-smooth w-full flex justify-center items-center">
+                    <input type="text" id="mobile-search-input" placeholder="Métier, service, nom..."
+                        class="w-full px-4 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary text-sm">
+                    <input type="text" id="mobile-location-input" placeholder="Lieu"
+                        class="w-full px-4 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary text-sm">
+                    <button onclick="performMobileSearch()"
+                        class="bg-primary hover:bg-primary-dark text-white px-4 py-2 rounded transition-smooth w-full flex justify-center items-center">
                         <i class="fa-solid fa-search mr-2"></i> Rechercher
                     </button>
-                </div>
                 <!-- Links -->
                 <div class="border-t border-gray-100 pt-4 space-y-2">
-                    <a href="index.html" class="block py-2 text-base font-medium text-gray-600 hover:text-primary">Accueil</a>
-                    <button onclick="AuthManager.showAuthModal('login')" class="w-full text-left block py-2 text-base font-medium text-gray-600 dark:text-gray-400 hover:text-primary">Connexion</button>
-                    <button onclick="AuthManager.showAuthModal('register')" class="w-full text-left block py-2 text-base font-medium text-primary hover:text-primary-dark">Inscription</button>
-                    <button onclick="ThemeManager.toggle()" class="w-full text-left block py-2 text-base font-medium text-gray-600 dark:text-gray-400 hover:text-primary">
+                    <a href="index.html"
+                        class="block py-2 text-base font-medium text-gray-600 hover:text-primary">Accueil</a>
+                    <button onclick="AuthManager.showAuthModal('login')"
+                        class="w-full text-left block py-2 text-base font-medium text-gray-600 dark:text-gray-400 hover:text-primary">Connexion</button>
+                    <button onclick="AuthManager.showAuthModal('register')"
+                        class="w-full text-left block py-2 text-base font-medium text-primary hover:text-primary-dark">Inscription</button>
+                    <button onclick="ThemeManager.toggle()"
+                        class="w-full text-left block py-2 text-base font-medium text-gray-600 dark:text-gray-400 hover:text-primary">
                         <i class="fa-solid fa-moon theme-moon-icon mr-2"></i>
                         <i class="fa-solid fa-sun theme-sun-icon hidden mr-2"></i>
                         Changer de thème
@@ -128,7 +167,7 @@
     </nav>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        
+
         <!-- Breadcrumbs -->
         <nav class="text-sm text-gray-500 mb-6">
             <ol class="list-reset flex">
@@ -139,7 +178,7 @@
         </nav>
 
         <div class="flex flex-col lg:flex-row gap-8">
-            
+
             <!-- Sidebar Filters -->
             <aside class="w-full lg:w-1/4">
                 <div class="bg-white rounded-card shadow-sm border border-gray-100 p-6 sticky top-6">
@@ -153,11 +192,26 @@
                     <!-- Price Filter -->
                     <div class="mb-6">
                         <h4 class="font-semibold text-gray-700 text-sm mb-3">Tarif horaire max (FCFA)</h4>
-                        <input type="range" id="price-range" min="0" max="50000" step="5000" value="50000" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-primary">
+                        <input type="range" id="price-range" min="0" max="50000" step="5000" value="50000"
+                            class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-primary">
                         <div class="flex justify-between text-xs text-gray-500 mt-2">
                             <span>0</span>
                             <span id="price-value" class="font-bold text-gray-700">50 000</span>
                             <span>50 000+</span>
+                        </div>
+                    </div>
+
+                    <!-- Distance Filter (Geoloc) -->
+                    <div class="mb-6" id="distance-filter-container">
+                        <h4 class="font-semibold text-gray-700 text-sm mb-3 text-primary flex items-center">
+                            <i class="fa-solid fa-location-dot mr-2"></i> Rayon de recherche (km)
+                        </h4>
+                        <input type="range" id="distance-range" min="1" max="100" step="1" value="50"
+                            class="w-full h-2 bg-blue-100 rounded-lg appearance-none cursor-pointer accent-primary">
+                        <div class="flex justify-between text-xs text-gray-500 mt-2">
+                            <span>1 km</span>
+                            <span id="distance-value" class="font-bold text-primary">50 km</span>
+                            <span>100 km</span>
                         </div>
                     </div>
 
@@ -168,7 +222,8 @@
                         <h4 class="font-semibold text-gray-700 text-sm mb-3">Note minimale</h4>
                         <div class="space-y-2" id="rating-filters">
                             <label class="flex items-center cursor-pointer">
-                                <input type="radio" name="rating" value="5" class="form-radio text-primary focus:ring-primary border-gray-300">
+                                <input type="radio" name="rating" value="5"
+                                    class="form-radio text-primary focus:ring-primary border-gray-300">
                                 <span class="ml-2 flex items-center text-sm text-gray-600">
                                     <i class="fa-solid fa-star text-yellow-400 text-xs"></i>
                                     <i class="fa-solid fa-star text-yellow-400 text-xs"></i>
@@ -179,7 +234,8 @@
                                 </span>
                             </label>
                             <label class="flex items-center cursor-pointer">
-                                <input type="radio" name="rating" value="4" class="form-radio text-primary focus:ring-primary border-gray-300" checked>
+                                <input type="radio" name="rating" value="4"
+                                    class="form-radio text-primary focus:ring-primary border-gray-300" checked>
                                 <span class="ml-2 flex items-center text-sm text-gray-600">
                                     <i class="fa-solid fa-star text-yellow-400 text-xs"></i>
                                     <i class="fa-solid fa-star text-yellow-400 text-xs"></i>
@@ -190,7 +246,8 @@
                                 </span>
                             </label>
                             <label class="flex items-center cursor-pointer">
-                                <input type="radio" name="rating" value="3" class="form-radio text-primary focus:ring-primary border-gray-300">
+                                <input type="radio" name="rating" value="3"
+                                    class="form-radio text-primary focus:ring-primary border-gray-300">
                                 <span class="ml-2 flex items-center text-sm text-gray-600">
                                     <i class="fa-solid fa-star text-yellow-400 text-xs"></i>
                                     <i class="fa-solid fa-star text-yellow-400 text-xs"></i>
@@ -201,27 +258,30 @@
                                 </span>
                             </label>
                             <label class="flex items-center cursor-pointer">
-                                <input type="radio" name="rating" value="0" class="form-radio text-primary focus:ring-primary border-gray-300">
+                                <input type="radio" name="rating" value="0"
+                                    class="form-radio text-primary focus:ring-primary border-gray-300">
                                 <span class="ml-2 text-sm text-gray-600">Tous les avis</span>
                             </label>
                         </div>
                     </div>
 
-                    <button class="w-full btn-primary py-2 shadow-none hover:shadow-md">Appliquer les filtres</button>
+                    <button onclick="performNavSearch()" class="w-full btn-primary py-2 shadow-none hover:shadow-md">Appliquer les filtres</button>
                 </div>
             </aside>
 
             <!-- Search Results -->
             <main class="w-full lg:w-3/4">
-                
+
                 <!-- Results Header -->
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
-                    <h2 id="results-count" class="text-xl font-bold text-gray-900 mb-4 md:mb-0">Recherche d'artisans...</h2>
-                    
+                    <h2 id="results-count" class="text-xl font-bold text-gray-900 mb-4 md:mb-0">Recherche d'artisans...
+                    </h2>
+
                     <div class="flex flex-wrap items-center gap-4">
                         <div class="flex items-center space-x-2">
                             <label class="text-sm text-gray-500 hidden sm:block">Catégorie:</label>
-                            <select id="category-select" class="border border-gray-300 rounded-md py-1.5 px-3 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white">
+                            <select id="category-select"
+                                class="border border-gray-300 rounded-md py-1.5 px-3 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white">
                                 <option value="">Toutes catégories</option>
                                 <option value="Plomberie">Plomberie</option>
                                 <option value="Électricité">Électricité</option>
@@ -243,7 +303,8 @@
                         </div>
                         <div class="flex items-center space-x-2">
                             <label class="text-sm text-gray-500 hidden sm:block">Trier par:</label>
-                            <select id="sort-select" class="border border-gray-300 rounded-md py-1.5 px-3 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white">
+                            <select id="sort-select"
+                                class="border border-gray-300 rounded-md py-1.5 px-3 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white">
                                 <option value="relevance">Pertinence</option>
                                 <option value="rating">Mieux notés</option>
                                 <option value="price-asc">Prix croissant</option>
@@ -258,26 +319,26 @@
                     <!-- Dynamic Tags -->
                 </div>
 
-                <!-- Results Grid -->
-                <div id="artisans-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    <!-- Dynamic Cards -->
-                </div>
+                <div class="flex flex-col lg:flex-row gap-6 h-full">
+                    <!-- Grid Results -->
+                    <div class="flex-1">
+                        <div id="artisans-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Dynamic Cards -->
+                        </div>
 
-                <!-- Pagination -->
-                <div class="flex justify-center mt-10">
-                    <nav class="flex items-center space-x-1">
-                        <button class="px-3 py-1 border border-gray-300 rounded text-gray-500 hover:bg-gray-50 disabled:opacity-50" disabled>
-                            <i class="fa-solid fa-chevron-left text-xs"></i>
-                        </button>
-                        <button class="px-3 py-1 border border-primary bg-primary text-white rounded font-medium">1</button>
-                        <button class="px-3 py-1 border border-gray-300 text-gray-700 bg-white rounded hover:bg-gray-50 font-medium">2</button>
-                        <button class="px-3 py-1 border border-gray-300 text-gray-700 bg-white rounded hover:bg-gray-50 font-medium">3</button>
-                        <span class="px-2 text-gray-500">...</span>
-                        <button class="px-3 py-1 border border-gray-300 text-gray-700 bg-white rounded hover:bg-gray-50 font-medium">12</button>
-                        <button class="px-3 py-1 border border-gray-300 rounded text-gray-700 hover:bg-gray-50">
-                            <i class="fa-solid fa-chevron-right text-xs"></i>
-                        </button>
-                    </nav>
+                        <!-- Pagination -->
+                        <div class="flex justify-center mt-10">
+                            <nav class="flex items-center space-x-1" id="pagination-nav">
+                                <!-- Dynamically generated by renderPagination() -->
+                            </nav>
+                        </div>
+                    </div>
+
+                    <!-- Map Sidebar -->
+                    <div class="hidden lg:block w-[400px] xl:w-[500px] shrink-0 sticky top-6 h-[calc(100vh-10rem)] rounded-3xl overflow-hidden border border-gray-100 shadow-sm z-10"
+                        id="map-container-wrapper">
+                        <div id="search-map" class="w-full h-full"></div>
+                    </div>
                 </div>
 
             </main>
@@ -285,7 +346,6 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/artisans-data.js?v=501"></script>
     <script>
         // Search Logic
         let currentFilters = {
@@ -294,20 +354,98 @@
             categories: [],
             maxPrice: 50000,
             minRating: 4,
-            sort: 'relevance'
+            sort: 'relevance',
+            radius: 50
         };
 
-        // Global list to hold all artisans (static + api)
-        let allLoadedArtisans = typeof artisans !== 'undefined' ? [...artisans] : [];
+        // Global list to hold all artisans (API only)
+        let allLoadedArtisans = [];
         let apiFetchDone = false;
+        let paginationState = null;
+        let currentPage = 1;
+        let map = null;
+        let mapMarkers = [];
+        let currentCoords = null;
+
+        function updateNavbarUI() {
+            const user = AuthManager.getCurrentUser();
+            const authButtons = document.getElementById('nav-auth-buttons');
+            if (!authButtons) return;
+
+            if (user && AuthManager.isAuthenticated()) {
+                const currentMode = AuthManager.getCurrentMode();
+                const roles = user.roles || [];
+                const isAdmin = roles.includes('admin');
+                const canSwitch = roles.includes('client') && roles.includes('artisan');
+                
+                let switchBtn = '';
+                if (canSwitch) {
+                    const targetMode = currentMode === 'client' ? 'artisan' : 'client';
+                    const targetLabel = currentMode === 'client' ? 'Mode Artisan' : 'Mode Client';
+                    const targetIcon = currentMode === 'client' ? 'fa-tools' : 'fa-user';
+                    switchBtn = `
+                        <button onclick="AuthManager.switchMode('${targetMode}')" class="flex items-center space-x-2 px-3 py-1.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-primary hover:text-white transition-all text-[10px] font-bold uppercase tracking-tight">
+                            <i class="fa-solid ${targetIcon}"></i>
+                            <span>Passer en ${targetLabel}</span>
+                        </button>
+                    `;
+                } else if (isAdmin && currentMode !== 'admin') {
+                    switchBtn = `
+                        <button onclick="AuthManager.switchMode('admin')" class="flex items-center space-x-2 px-3 py-1.5 rounded-full bg-indigo-100 dark:bg-indigo-900 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-600 hover:text-white transition-all text-[10px] font-bold uppercase tracking-tight">
+                            <i class="fa-solid fa-lock-open"></i>
+                            <span>Accès Administration</span>
+                        </button>
+                    `;
+                }
+
+                // Remplacer les boutons par le profil utilisateur
+                authButtons.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        ${switchBtn}
+                        <a href="${AuthManager.getDashboardUrl()}" class="flex items-center space-x-2 group">
+                            <div class="text-right hidden lg:block">
+                                <p class="text-xs font-bold text-gray-900 dark:text-white leading-none">${user.name}</p>
+                                <p class="text-[10px] text-gray-500 uppercase tracking-tighter mt-0.5">${currentMode === 'artisan' ? 'Artisan' : 'Client'}</p>
+                            </div>
+                            <div class="w-9 h-9 rounded-full border-2 border-primary overflow-hidden group-hover:scale-105 transition-transform">
+                                <img src="${localStorage.getItem('avatar_' + user.email) || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(user.name) + '&background=2563eb&color=fff'}" class="w-full h-full object-cover" alt="Avatar">
+                            </div>
+                        </a>
+                        <button onclick="AuthManager.logout()" class="text-gray-400 hover:text-red-500 transition-colors" title="Se déconnecter">
+                            <i class="fa-solid fa-power-off text-sm"></i>
+                        </button>
+                    </div>
+                `;
+
+                // Menu mobile aussi
+                const mobileAuth = document.querySelector('#mobile-menu .border-t .space-y-2');
+                if (mobileAuth) {
+                    const loginBtn = mobileAuth.querySelector('button');
+                    const signupBtn = mobileAuth.querySelectorAll('button')[1];
+                    if (loginBtn) loginBtn.outerHTML = `<a href="${AuthManager.getDashboardUrl()}" class="block py-2 text-base font-bold text-primary">Mon tableau de bord</a>`;
+                    if (signupBtn) signupBtn.outerHTML = `<button onclick="AuthManager.logout()" class="w-full text-left block py-2 text-base font-medium text-red-500">Se déconnecter</button>`;
+                }
+            }
+        }
 
         function initSearch() {
-            // Protection de la page
-            if (!AuthManager.checkPageAccess()) return;
+            // Mettre à jour la navbar selon l'état de connexion
+            updateNavbarUI();
+
+            // Initialiser la carte
+            initMap();
+
+            // Protection de la page (search.html est publique, pas de blocage)
+            AuthManager.checkPageAccess();
 
             const urlParams = new URLSearchParams(window.location.search);
             currentFilters.query = urlParams.get('query') || '';
             currentFilters.location = urlParams.get('location') || '';
+            const lat = urlParams.get('lat');
+            const lng = urlParams.get('lng');
+            if (lat && lng) {
+                currentCoords = { lat: parseFloat(lat), lng: parseFloat(lng) };
+            }
             const cat = urlParams.get('category');
             if (cat) {
                 currentFilters.categories = [cat];
@@ -322,28 +460,95 @@
             renderResults();
             if (!apiFetchDone) loadApiArtisansBackground();
             setupEventListeners();
+            setupEnterKeySupport();
+        }
+
+        // Fonction Haversine pour calculer la distance entre deux points (en km)
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            if (!lat1 || !lon1 || !lat2 || !lon2) return null;
+            const R = 6371; // Rayon de la terre en km
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return parseFloat((R * c).toFixed(1));
+        }
+
+        function normalizeArtisan(artisan) {
+            const normalized = { ...artisan };
+            normalized.name = (artisan?.name || '').trim() || 'Artisan';
+            normalized.job = (artisan?.job || artisan?.category || '').trim() || 'Service non renseigné';
+            normalized.category = (artisan?.category || normalized.job).trim();
+            normalized.location = (artisan?.location || 'Bénin').trim();
+            normalized.avatar = artisan?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(normalized.name)}&background=random`;
+            return normalized;
+        }
+
+        function setupEnterKeySupport() {
+            const inputs = ['nav-search-input', 'nav-location-input', 'mobile-search-input', 'mobile-location-input'];
+            inputs.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.addEventListener('keypress', (e) => {
+                        if (e.key === 'Enter') {
+                            if (id.startsWith('mobile')) performMobileSearch();
+                            else performNavSearch();
+                        }
+                    });
+                }
+            });
         }
 
         async function loadApiArtisansBackground() {
             try {
+                const params = new URLSearchParams();
+                params.set('page', currentPage);
+                params.set('per_page', 20);
+                if (currentFilters.query) params.set('q', currentFilters.query);
+                if (currentFilters.categories.length > 0) params.set('category', currentFilters.categories[0]);
+                if (currentFilters.minRating > 0) params.set('min_rating', currentFilters.minRating);
+
+                if (currentCoords && currentFilters.location === "Ma position actuelle") {
+                    params.set('lat', currentCoords.lat);
+                    params.set('lng', currentCoords.lng);
+                    params.set('radius', currentFilters.radius);
+                } else if (currentFilters.location) {
+                    params.set('ville', currentFilters.location);
+                }
+
+                let apiUrl = `${AuthManager.apiUrl}/artisans?${params.toString()}`;
+
                 const controller = new AbortController();
-                const timeoutId = setTimeout(() => controller.abort(), 2000);
-                const response = await fetch(`${AuthManager.apiUrl}/artisans`, { signal: controller.signal });
-                clearTimeout(timeoutId);
-                if (response.ok) {
-                    const apiArtisans = await response.json();
-                    let newAll = [...apiArtisans];
-                    if (typeof artisans !== 'undefined') {
-                        artisans.forEach(staticA => {
-                            if (!newAll.find(a => a.name === staticA.name)) newAll.push(staticA);
-                        });
+                const timeoutId = setTimeout(() => controller.abort(), 3000);
+                const response = await fetch(apiUrl, {
+                    signal: controller.signal,
+                    headers: {
+                        'Accept': 'application/json',
+                        'Authorization': `Bearer ${AuthManager.getCurrentUser()?.token}`
                     }
-                    allLoadedArtisans = newAll;
+                });
+                clearTimeout(timeoutId);
+
+                if (response.ok) {
+                    const apiResponse = await response.json();
+                    // Nouveau format : { success: true, data: [...], pagination: {...} }
+                    if (Array.isArray(apiResponse)) {
+                        // Ancien format (backwards compat)
+                        allLoadedArtisans = apiResponse.map(normalizeArtisan);
+                    } else if (apiResponse.success && Array.isArray(apiResponse.data)) {
+                        allLoadedArtisans = apiResponse.data.map(normalizeArtisan);
+                        paginationState = apiResponse.pagination || null;
+                    } else {
+                        allLoadedArtisans = [];
+                        paginationState = null;
+                    }
                     apiFetchDone = true;
                     renderResults();
                 }
             } catch (e) {
-                console.warn("API arrière-plan indisponible");
+                console.warn("API indisponible ou erreur de recherche", e);
             }
         }
 
@@ -352,6 +557,8 @@
             document.getElementById('category-select').addEventListener('change', (e) => {
                 const val = e.target.value;
                 currentFilters.categories = val ? [val] : [];
+                apiFetchDone = false;
+                loadApiArtisansBackground();
                 renderResults();
             });
 
@@ -368,6 +575,8 @@
             // Rating
             document.getElementById('rating-filters').addEventListener('change', (e) => {
                 currentFilters.minRating = parseFloat(e.target.value);
+                apiFetchDone = false;
+                loadApiArtisansBackground();
                 renderResults();
             });
 
@@ -375,6 +584,19 @@
             document.getElementById('sort-select').addEventListener('change', (e) => {
                 currentFilters.sort = e.target.value;
                 renderResults();
+            });
+
+            // Distance range
+            const distRange = document.getElementById('distance-range');
+            const distValue = document.getElementById('distance-value');
+            distRange.addEventListener('input', (e) => {
+                const val = e.target.value;
+                distValue.textContent = val + ' km';
+                currentFilters.radius = parseInt(val);
+            });
+            distRange.addEventListener('change', () => {
+                apiFetchDone = false;
+                loadApiArtisansBackground();
             });
 
             // Reset
@@ -385,25 +607,201 @@
                     categories: [],
                     maxPrice: 50000,
                     minRating: 0,
-                    sort: 'relevance'
+                    sort: 'relevance',
+                    radius: 50
                 };
                 // Reset UI
                 document.getElementById('category-select').value = '';
                 document.getElementById('price-range').value = 50000;
                 document.getElementById('price-value').textContent = '50 000';
+                document.getElementById('distance-range').value = 50;
+                document.getElementById('distance-value').textContent = '50 km';
                 document.querySelector('#rating-filters input[value="0"]').checked = true;
                 document.getElementById('sort-select').value = 'relevance';
                 document.getElementById('nav-search-input').value = '';
                 document.getElementById('nav-location-input').value = '';
-                
+                currentCoords = null;
+                apiFetchDone = false;
+
+                loadApiArtisansBackground();
                 renderResults();
             });
+        }
+
+        function updatePaginationOnFilters() {
+            currentPage = 1;
+            apiFetchDone = false;
+        }
+
+        function goToPage(page) {
+            if (page < 1 || (paginationState && page > paginationState.last_page)) return;
+            currentPage = page;
+            apiFetchDone = false;
+            loadApiArtisansBackground();
+        }
+
+        function nextPage() {
+            if (paginationState && currentPage < paginationState.last_page) {
+                goToPage(currentPage + 1);
+            }
+        }
+
+        function prevPage() {
+            if (currentPage > 1) {
+                goToPage(currentPage - 1);
+            }
+        }
+
+        function renderPagination() {
+            const container = document.getElementById('pagination-nav');
+            if (!container || !paginationState) {
+                if (container) container.innerHTML = '';
+                return;
+            }
+
+            const { current_page, last_page, has_more } = paginationState;
+            let html = '';
+
+            // Previous button
+            html += `<button onclick="prevPage()" class="px-4 py-2 border border-gray-300 rounded-l-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center transition-smooth" ${current_page <= 1 ? 'disabled' : ''}>
+                        <i class="fa-solid fa-chevron-left text-xs mr-2"></i> Précédent
+                     </button>`;
+
+            // Mode "simplePaginate" (Géolocalisation) ou peu de résultats
+            if (!last_page || last_page <= 1) {
+                 html += `<span class="px-4 py-2 border-y border-gray-300 text-gray-700 bg-gray-50 font-medium">Page ${current_page}</span>`;
+            } else {
+                // Mode "LengthAwarePaginator" classique
+                const startPage = Math.max(1, current_page - 2);
+                const endPage = Math.min(last_page, current_page + 2);
+
+                for (let i = startPage; i <= endPage; i++) {
+                    html += `<button onclick="goToPage(${i})" class="px-4 py-2 border-y border-l ${i === endPage ? 'border-r' : ''} font-medium transition-smooth ${
+                        i === current_page
+                            ? 'border-primary bg-primary text-white'
+                            : 'border-gray-300 text-gray-700 bg-white hover:bg-gray-50'
+                    }">${i}</button>`;
+                }
+            }
+
+            // Next button
+            const disableNext = (!last_page || last_page <= 1) ? !has_more : current_page >= last_page;
+            html += `<button onclick="nextPage()" class="px-4 py-2 border border-gray-300 rounded-r-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center transition-smooth" ${disableNext ? 'disabled' : ''}>
+                        Suivant <i class="fa-solid fa-chevron-right text-xs ml-2"></i>
+                     </button>`;
+
+            container.innerHTML = html;
         }
 
         function performNavSearch() {
             currentFilters.query = document.getElementById('nav-search-input').value;
             currentFilters.location = document.getElementById('nav-location-input').value;
+            currentPage = 1;
+            apiFetchDone = false;
+            loadApiArtisansBackground();
             renderResults();
+        }
+
+        function performMobileSearch() {
+            currentFilters.query = document.getElementById('mobile-search-input').value;
+            currentFilters.location = document.getElementById('mobile-location-input').value;
+            document.getElementById('mobile-menu').classList.add('hidden');
+            currentPage = 1;
+            apiFetchDone = false;
+            loadApiArtisansBackground();
+            renderResults();
+        }
+
+        function useCurrentLocation() {
+            const btnIcon = document.querySelector('button[onclick="useCurrentLocation()"] i');
+            if (!navigator.geolocation) {
+                alert("La geolocalisation n'est pas supportee par votre navigateur.");
+                return;
+            }
+
+            btnIcon.classList.add('fa-spin');
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    currentCoords = {
+                        lat: position.coords.latitude,
+                        lng: position.coords.longitude
+                    };
+                    currentFilters.location = "Ma position actuelle";
+                    document.getElementById('nav-location-input').value = currentFilters.location;
+                    btnIcon.classList.remove('fa-spin');
+                    apiFetchDone = false;
+                    loadApiArtisansBackground();
+                    renderResults();
+                },
+                () => {
+                    btnIcon.classList.remove('fa-spin');
+                    alert("Impossible de recuperer votre position. Saisissez une ville manuellement.");
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 }
+            );
+        }
+
+        function initMap() {
+            if (map) return;
+
+            // Coordonnées par défaut (Centre du Bénin ou position utilisateur si dispo)
+            const urlParams = new URLSearchParams(window.location.search);
+            const lat = parseFloat(urlParams.get('lat')) || 6.3654;
+            const lng = parseFloat(urlParams.get('lng')) || 2.4183;
+
+            map = L.map('search-map').setView([lat, lng], 13);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(map);
+
+            // Ajouter un marqueur pour l'utilisateur s'il a utilisé la géolocalisation
+            if (urlParams.get('lat')) {
+                L.marker([lat, lng], {
+                    icon: L.divIcon({
+                        className: 'user-location-marker',
+                        html: '<div class="w-4 h-4 bg-blue-500 rounded-full border-2 border-white shadow-lg animate-pulse"></div>'
+                    })
+                }).addTo(map).bindPopup("Votre position");
+            }
+        }
+
+        function updateMapMarkers(artisans) {
+            if (!map) return;
+
+            // Supprimer les anciens marqueurs
+            mapMarkers.forEach(m => map.removeLayer(m));
+            mapMarkers = [];
+
+            const bounds = [];
+
+            artisans.forEach(a => {
+                if (a.latitude && a.longitude) {
+                    const artisan = normalizeArtisan(a);
+                    const marker = L.marker([a.latitude, a.longitude]).addTo(map);
+                    marker.bindTooltip(`${artisan.name} • ${artisan.job}`, {
+                        permanent: true,
+                        direction: 'top',
+                        offset: [0, -30],
+                        className: 'artisan-name-service-tooltip'
+                    });
+                    marker.bindPopup(`
+                        <div class="p-2 min-w-[150px]">
+                            <img src="${artisan.avatar}" class="w-full h-20 object-cover rounded mb-2">
+                            <h4 class="font-bold text-gray-900">${artisan.name}</h4>
+                            <p class="text-xs text-gray-500">Service: ${artisan.job}</p>
+                            <a href="profile-artisan.html?id=${artisan.id}" class="block mt-2 text-center text-primary text-xs font-bold py-1 bg-primary/10 rounded">Voir profil</a>
+                        </div>
+                    `);
+                    mapMarkers.push(marker);
+                    bounds.push([a.latitude, a.longitude]);
+                }
+            });
+
+            // Ajuster la vue pour voir tous les marqueurs
+            if (bounds.length > 0) {
+                map.fitBounds(bounds, { padding: [50, 50] });
+            }
         }
 
         function renderResults() {
@@ -411,28 +809,48 @@
             const countLabel = document.getElementById('results-count');
             const tagsContainer = document.getElementById('active-tags');
 
-            // 2. Filter
-            let filtered = allLoadedArtisans.filter(a => {
-                const matchQuery = !currentFilters.query || 
-                    a.name.toLowerCase().includes(currentFilters.query.toLowerCase()) || 
+            // 1. Filtrage & Calcul de distance
+            let filtered = allLoadedArtisans.map(a => {
+                const artisan = normalizeArtisan(a);
+                // Calculer la distance si les coordonnées sont dispos
+                if (currentCoords && artisan.latitude && artisan.longitude) {
+                    artisan.distance = calculateDistance(currentCoords.lat, currentCoords.lng, artisan.latitude, artisan.longitude);
+                } else {
+                    artisan.distance = null;
+                }
+                return artisan;
+            }).filter(a => {
+                const matchQuery = !currentFilters.query ||
+                    a.name.toLowerCase().includes(currentFilters.query.toLowerCase()) ||
                     a.job.toLowerCase().includes(currentFilters.query.toLowerCase()) ||
                     a.category.toLowerCase().includes(currentFilters.query.toLowerCase());
-                
-                const matchLocation = !currentFilters.location || 
+
+                const matchLocation = !currentFilters.location ||
+                    currentFilters.location === "Ma position actuelle" ||
                     a.location.toLowerCase().includes(currentFilters.location.toLowerCase());
-                
-                const matchCategory = currentFilters.categories.length === 0 || 
+
+                const matchCategory = currentFilters.categories.length === 0 ||
                     currentFilters.categories.includes(a.category);
-                
+
                 const matchPrice = !a.price || a.price <= currentFilters.maxPrice;
-                
+
                 const matchRating = a.rating >= currentFilters.minRating;
 
                 return matchQuery && matchLocation && matchCategory && matchPrice && matchRating;
             });
 
-            // 2. Sort
-            if (currentFilters.sort === 'rating') {
+            // Update map
+            updateMapMarkers(filtered);
+
+            // 2. Tri
+            if (currentFilters.location === "Ma position actuelle" && currentCoords) {
+                // Si géolocalisation activée, on trie par distance par défaut
+                filtered.sort((a, b) => {
+                    if (a.distance === null) return 1;
+                    if (b.distance === null) return -1;
+                    return a.distance - b.distance;
+                });
+            } else if (currentFilters.sort === 'rating') {
                 filtered.sort((a, b) => b.rating - a.rating);
             } else if (currentFilters.sort === 'price-asc') {
                 filtered.sort((a, b) => (a.price || Infinity) - (b.price || Infinity));
@@ -442,7 +860,7 @@
 
             // 3. Update UI
             countLabel.textContent = `${filtered.length} artisan${filtered.length > 1 ? 's' : ''} trouvé${filtered.length > 1 ? 's' : ''} ${currentFilters.query ? `pour "${currentFilters.query}"` : ''}`;
-            
+
             // Tags
             tagsContainer.innerHTML = '';
             if (currentFilters.categories.length > 0) {
@@ -492,14 +910,29 @@
                     <div class="p-5 flex-1 flex flex-col">
                         <div class="flex justify-between items-start mb-2">
                             <h3 class="text-lg font-bold text-gray-900 group-hover:text-primary transition-smooth line-clamp-1 font-outfit">${a.name}</h3>
-                            ${a.verified ? `
-                            <div class="flex items-center bg-blue-50 px-2 py-0.5 rounded-full text-primary text-[9px] font-bold uppercase tracking-wider shrink-0 ml-2">
-                                <i class="fa-solid fa-check-circle mr-1"></i> Vérifié
+                            ${a.badge_level >= 3 ? `
+                            <div class="flex items-center bg-yellow-50 px-2 py-0.5 rounded-full text-yellow-600 text-[9px] font-bold uppercase tracking-wider shrink-0 ml-2 border border-yellow-200">
+                                <i class="fa-solid fa-crown mr-1"></i> Or
+                            </div>` : a.badge_level === 2 ? `
+                            <div class="flex items-center bg-gray-100 px-2 py-0.5 rounded-full text-gray-500 text-[9px] font-bold uppercase tracking-wider shrink-0 ml-2 border border-gray-200">
+                                <i class="fa-solid fa-medal mr-1"></i> Argent
+                            </div>` : a.badge_level === 1 ? `
+                            <div class="flex items-center bg-orange-50 px-2 py-0.5 rounded-full text-orange-600 text-[9px] font-bold uppercase tracking-wider shrink-0 ml-2 border border-orange-200">
+                                <i class="fa-solid fa-shield-halved mr-1"></i> Bronze
                             </div>` : ''}
                         </div>
                         <p class="text-xs text-gray-500 mb-4 line-clamp-1 font-medium">${a.job}</p>
                         <div class="flex items-center text-xs text-gray-400 mb-6">
                             <i class="fa-solid fa-location-dot mr-1.5 text-primary/40"></i> ${a.location}
+                            ${a.distance ? `<span class="ml-2 text-primary font-bold bg-primary/10 px-2 py-0.5 rounded-full">À ${a.distance} km</span>` : ''}
+                            
+                            <span class="ml-auto flex items-center gap-1.5">
+                                <span class="relative flex h-2 w-2">
+                                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full ${a.is_available ? 'bg-green-400' : 'bg-red-400'} opacity-75"></span>
+                                    <span class="relative inline-flex rounded-full h-2 w-2 ${a.is_available ? 'bg-green-500' : 'bg-red-500'}"></span>
+                                </span>
+                                <span class="text-[10px] font-bold uppercase ${a.is_available ? 'text-green-500' : 'text-red-500'}">${a.is_available ? 'Dispo' : 'Occupé'}</span>
+                            </span>
                         </div>
                         <div class="mt-auto pt-4 border-t border-gray-50 flex items-center justify-between">
                             <div class="flex items-center">
@@ -515,6 +948,9 @@
                     </div>
                 </div>
             `}).join('');
+
+            // Mettre à jour la pagination dynamique
+            renderPagination();
         }
 
         function addTag(text, type) {
@@ -567,9 +1003,9 @@
                 rating: artisanData.rating,
                 price: artisanData.priceText
             };
-            
+
             const isAdded = FavoritesManager.toggleFavorite(artisan);
-            
+
             // Mise à jour visuelle du coeur
             const icon = element.querySelector('i');
             if (isAdded) {
@@ -584,13 +1020,11 @@
             }
         }
 
-        // Initialize on load
-        window.addEventListener('load', initSearch);
+        // Initialisation de la page
+        document.addEventListener('DOMContentLoaded', initSearch);
 
-        // Mobile Menu Toggle
-        document.getElementById('mobile-menu-btn').addEventListener('click', function () {
-            document.getElementById('mobile-menu').classList.toggle('hidden');
-        });
     </script>
+    <script src="js/footer.js"></script>
 </body>
+
 </html>

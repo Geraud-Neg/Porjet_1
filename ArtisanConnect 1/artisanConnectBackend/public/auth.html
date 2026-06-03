@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="js/tailwind-config.js"></script>
+    <script src="js/theme-manager.js"></script>
     <style type="text/tailwindcss">
         html { scroll-behavior: smooth; }
         body { background-color: theme('colors.background'); }
@@ -18,11 +19,11 @@
         ::-webkit-scrollbar-thumb:hover { background: theme('colors.primary.DEFAULT'); }
         
         .input-field { 
-            @apply w-full px-5 py-3.5 rounded-full border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#5a6b5e] focus:border-transparent transition-smooth text-sm bg-transparent font-medium; 
+            @apply w-full px-5 py-3.5 rounded-full border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#5a6b5e] focus:border-transparent text-sm bg-transparent font-medium; 
         }
         
         .btn-primary { 
-            @apply bg-[#5a6b5e] hover:bg-[#4a594d] text-white font-semibold py-3.5 px-6 rounded-full transition-smooth shadow-md hover:shadow-lg w-full text-sm; 
+            @apply bg-[#5a6b5e] hover:bg-[#4a594d] text-white font-semibold py-3.5 px-6 rounded-full shadow-md hover:shadow-lg w-full text-sm; 
         }
         
         .glass-circle {
@@ -37,6 +38,20 @@
             background-size: cover;
             background-position: center;
         }
+
+        /* Dark Mode styles for Auth Page (Standard CSS) */
+        .dark .bg-white { background-color: #111827 !important; }
+        .dark .text-gray-500 { color: #9ca3af !important; }
+        .dark .text-gray-900, .dark .text-\[#1f2d24\] { color: #ffffff !important; }
+        .dark .bg-gray-100\/70 { background-color: rgba(31, 41, 55, 0.7) !important; }
+        .dark #auth-slider { background-color: #374151 !important; }
+        .dark .input-field { border-color: #374151 !important; color: #ffffff !important; background-color: rgba(31, 41, 55, 0.5) !important; }
+        .dark .border-gray-200, .dark .border-gray-100 { border-color: #1f2937 !important; }
+        .dark .bg-gray-50\/50, .dark .bg-gray-50 { background-color: #1f2937 !important; }
+        .dark .text-gray-700 { color: #d1d5db !important; }
+        .dark .bg-white\/20 { background-color: rgba(0, 0, 0, 0.4) !important; }
+        .dark .auth-bg .bg-black\/30 { background-color: rgba(0, 0, 0, 0.6) !important; }
+        .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: #374151 !important; }
     </style>
 </head>
 <body class="font-sans text-text antialiased min-h-screen relative flex items-center justify-center p-4 sm:p-8">
@@ -45,6 +60,14 @@
     <div class="fixed inset-0 z-0 auth-bg">
         <div class="absolute inset-0 bg-[#354f42]/40 mix-blend-multiply"></div>
         <div class="absolute inset-0 bg-black/30"></div>
+    </div>
+
+    <!-- Theme Toggle (Fixed) -->
+    <div class="fixed top-6 right-6 z-50">
+        <button onclick="ThemeManager.toggle()" class="bg-white/20 backdrop-blur-md border border-white/30 p-3 rounded-full text-white hover:bg-white/40 transition-smooth shadow-lg">
+            <i class="fa-solid fa-moon theme-moon-icon"></i>
+            <i class="fa-solid fa-sun theme-sun-icon hidden"></i>
+        </button>
     </div>
 
     <!-- Main Container Card -->
@@ -266,7 +289,7 @@
         </div>
     </div>
 
-    <script src="js/auth-v2.js?v=301"></script>
+    <script src="js/auth-v2.js?v=4"></script>
     <script>
         // --- Redirection Logic ---
         const urlParams = new URLSearchParams(window.location.search);
@@ -393,26 +416,6 @@
 
                 const user = authResult.user;
 
-                // --- LOGIQUE 2FA (SIMULATION) ---
-                // On vérifie si le client a activé le 2FA (on simule ça via localStorage pour la démo)
-                const is2FAEnabled = localStorage.getItem('2fa_enabled') === 'true';
-
-                if (is2FAEnabled) {
-                    // Masquer les identifiants et le titre
-                    document.getElementById('login-step-credentials').classList.add('hidden');
-                    document.getElementById('login-header').classList.add('hidden');
-                    // Afficher l'étape du code secret
-                    document.getElementById('login-step-2fa').classList.remove('hidden');
-
-                    // Simuler l'envoi SMS (Code fixe 123456 pour le test)
-                    const demoCode = "123456";
-                    localStorage.setItem('temp_2fa_code', demoCode);
-                    console.log("CODE 2FA GÉNÉRÉ : " + demoCode);
-                    btn.disabled = false;
-                    btn.innerHTML = originalText;
-                    return;
-                }
-
                 errorDiv.classList.remove('bg-red-50', 'border-red-200', 'text-red-600');
                 errorDiv.classList.add('bg-green-50', 'border-green-200', 'text-green-700');
                 errorDiv.textContent = 'Connexion réussie. Redirection vers votre espace...';
@@ -424,7 +427,7 @@
                     window.location.href = targetUrl;
                 }, 700);
             } else {
-                window.location.href = 'index.html';
+                AuthManager.redirectionAccueil();
             }
         }
 
@@ -464,13 +467,15 @@
             const whatsapp = document.getElementById('reg-whatsapp')?.value || ''; 
             
             const fullName = firstname + (lastname ? ' ' + lastname : '');
+            const btn = document.getElementById('btn-register-submit');
+            const originalText = btn.innerHTML;
             
             const userData = {
                 name: fullName,
                 email: email,
                 password: password,
-                whatsapp_number: whatsapp,
-                account_type: role
+                phone: whatsapp,
+                roles: [role]
             };
 
             // Validation simple avant envoi
@@ -484,12 +489,10 @@
             }
 
             if (role === 'artisan') {
-                userData.job = document.getElementById('reg-metier-full')?.value || '';
-                userData.location = document.getElementById('reg-localite-full')?.value || '';
+                userData.metier = document.getElementById('reg-metier-full')?.value || '';
+                userData.ville = document.getElementById('reg-localite-full')?.value || '';
             }
 
-            const btn = document.getElementById('btn-register-submit');
-            const originalText = btn.innerHTML;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>Création du compte...';
             btn.disabled = true;
             btn.classList.add('opacity-75', 'cursor-not-allowed');
@@ -520,9 +523,11 @@
                     window.location.href = 'dashboard-client.html';
                 }
             } else {
-                window.location.href = 'index.html';
+                AuthManager.redirectionAccueil();
             }
         }
     </script>
+    <script src="js/footer.js"></script>
 </body>
 </html>
+

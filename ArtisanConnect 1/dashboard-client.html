@@ -1,10 +1,13 @@
 <!DOCTYPE html>
 <html lang="fr">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Espace Client - ArtisanConnect</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="js/tailwind-config.js"></script>
@@ -12,6 +15,29 @@
     <script src="js/auth-modal-shared.js?v=4"></script>
     <script src="js/booking-manager.js"></script>
     <script src="js/favorites-manager.js"></script>
+    <script src="js/push-manager.js?v=5"></script>
+
+    <!-- Real-time Chat (Pusher & Laravel Echo) -->
+    <script src="https://js.pusher.com/8.2.0/pusher.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/laravel-echo@1.16.1/dist/echo.iife.js"></script>
+    <script>
+        const currentAuthUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+        const bearerToken = currentAuthUser?.token;
+        window.Pusher = Pusher;
+        window.Echo = new Echo({
+            broadcaster: 'pusher',
+            key: AuthManager.pusherKey,
+            cluster: AuthManager.pusherCluster,
+            forceTLS: true,
+            authEndpoint: AuthManager.apiUrl + '/broadcasting/auth',
+            auth: {
+                headers: {
+                    Authorization: 'Bearer ' + bearerToken
+                }
+            }
+        });
+    </script>
+    <script src="js/chat-manager.js?v=7"></script>
     <style type="text/tailwindcss">
         html { scroll-behavior: smooth; }
         body { background-color: theme('colors.background'); }
@@ -20,30 +46,127 @@
         .btn-outline { @apply border border-gray-300 text-gray-700 hover:bg-gray-50 font-medium py-2 px-4 rounded-btn transition-smooth; }
         .nav-item.active { @apply bg-blue-50 text-primary font-bold border-l-4 border-primary; }
         .nav-item { @apply flex items-center px-4 py-3 text-gray-600 hover:bg-gray-50 transition-smooth font-medium border-l-4 border-transparent; }
+        /* Chat message styles */
+        .chat-message { margin-bottom: 0.75rem; display: flex; }
+        .msg-sent { justify-content: flex-end; }
+        .msg-received { justify-content: flex-start; }
+        .msg-sent .bubble { background: #3b82f6; color: #fff; border-radius: 18px 18px 6px 18px; }
+        .msg-received .bubble { background: #fff; color: #111; border: 1px solid #eee; border-radius: 18px 18px 18px 6px; }
+        .bubble { padding: 10px 14px; max-width: 80%; font-size: .95rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+        .bubble-text { word-wrap: break-word; }
+        .bubble-time { display: block; font-size: 10px; color: inherit; opacity: 0.6; text-align: right; margin-top: 4px; }
+        .msg-sent .bubble-time { color: rgba(255,255,255,0.7); }
+        .msg-received .bubble-time { color: #9ca3af; }
+        /* ===== WhatsApp-like Mobile & Claude-style Floating Chat ===== */
+        .bubble {
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+        
+        /* Floating bottom composer (glassmorphism look like Claude) */
+        #chat-input-wrapper {
+            position: absolute !important;
+            bottom: 16px !important;
+            left: 16px !important;
+            right: 16px !important;
+            background: rgba(255, 255, 255, 0.8) !important;
+            backdrop-filter: blur(20px) saturate(190%) !important;
+            -webkit-backdrop-filter: blur(20px) saturate(190%) !important;
+            border: 1px solid rgba(255, 255, 255, 0.4) !important;
+            border-radius: 24px !important;
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.06), 0 1px 3px 0 rgba(0, 0, 0, 0.02) !important;
+            z-index: 30 !important;
+            padding: 10px 14px !important;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        }
+        #chat-input-wrapper:focus-within {
+            border-color: rgba(37, 99, 235, 0.45) !important;
+            background: rgba(255, 255, 255, 0.95) !important;
+            box-shadow: 0 10px 30px -5px rgba(37, 99, 235, 0.15), 0 1px 3px 0 rgba(37, 99, 235, 0.03) !important;
+        }
+        #chat-messages-container {
+            padding-bottom: 100px !important; /* Space for the floating composer */
+            overflow-x: hidden !important;
+        }
+        #chat-input-wrapper input#chat-input {
+            background: transparent !important;
+            border: none !important;
+            outline: none !important;
+            box-shadow: none !important;
+        }
+
+        @media (max-width: 767px) {
+            .bubble {
+                max-width: 85% !important;
+                font-size: .9rem;
+            }
+            #chat-messages-container {
+                overflow-x: hidden;
+                background: #f0f4f8;
+                padding: 12px;
+            }
+            #chat-input {
+                min-width: 0;
+            }
+            #chat-input-wrapper {
+                bottom: 12px !important;
+                left: 12px !important;
+                right: 12px !important;
+                padding: 8px 10px !important;
+            }
+            
+            /* ===== Viewport lock for chat (mobile) ===== */
+            body.chat-active {
+                overflow: hidden !important;
+            }
+            body.chat-active main {
+                overflow: hidden !important;
+            }
+            body.chat-active #section-messages {
+                position: fixed !important;
+                top: 5rem !important;
+                left: 0 !important;
+                right: 0 !important;
+                bottom: 0 !important;
+                height: auto !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                z-index: 5 !important;
+                background: #fff !important;
+            }
+        }
+
+        
     </style>
 </head>
+
 <body class="font-sans text-text antialiased bg-gray-50 h-screen flex overflow-hidden">
 
     <!-- Sidebar Overlay -->
     <div class="fixed inset-0 bg-black bg-opacity-50 z-20 hidden md:hidden" id="sidebar-overlay"></div>
 
     <!-- Sidebar -->
-    <aside id="sidebar" class="w-64 bg-white border-r border-gray-200 flex flex-col flex-shrink-0 fixed inset-y-0 left-0 z-30 transform -translate-x-full transition-transform duration-300 md:relative md:translate-x-0">
+    <aside id="sidebar"
+        class="w-64 bg-white border-r border-gray-200 flex flex-col flex-shrink-0 fixed inset-y-0 left-0 z-30 transform -translate-x-full transition-transform duration-300 md:relative md:translate-x-0">
         <div class="h-24 flex items-center justify-between px-6 border-b border-gray-100">
             <a href="index.html" class="flex items-center hover:opacity-80 transition-smooth">
                 <i class="fa-solid fa-hammer text-2xl text-secondary mr-2"></i>
-                <span class="text-xl font-bold font-poppins text-primary tracking-tight">ArtisanConnect</span>
+                <span class="text-xl font-bold font-poppins text-primary tracking-tight">Artisan<span class="text-primary">Connect</span>
             </a>
             <button class="md:hidden text-gray-500 hover:text-red-500" id="close-sidebar-btn">
                 <i class="fa-solid fa-times text-xl"></i>
             </button>
         </div>
-        
+
         <div class="py-4 flex-1 overflow-y-auto">
             <a href="search.html" class="nav-item text-primary font-bold bg-blue-50/50 mb-2 mx-2 rounded-xl">
                 <i class="fa-solid fa-magnifying-glass w-6 text-center mr-2"></i> Trouver un Artisan
             </a>
             <div class="border-b border-gray-100 my-2 mx-4"></div>
+            <button id="role-switch-artisan-btn" onclick="handleArtisanModeClick()"
+                class="hidden w-[calc(100%-1rem)] mx-2 mb-2 flex items-center px-4 py-3 text-blue-600 hover:bg-blue-50 transition-smooth font-bold rounded-xl border border-blue-100 bg-blue-50/50">
+                <i class="fa-solid fa-hammer w-6 text-center mr-2"></i> Mode artisan
+            </button>
             <a href="#" onclick="switchTab('profile', this)" class="nav-item">
                 <i class="fa-regular fa-user w-6 text-center mr-2"></i> Mon Profil
             </a>
@@ -57,12 +180,14 @@
                 <div class="flex items-center">
                     <i class="fa-regular fa-message w-6 text-center mr-2"></i> Messages
                 </div>
-                <span class="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full animate-bounce">1</span>
+                <span id="unread-messages-count"
+                    class="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full animate-bounce">0</span>
             </a>
         </div>
-        
+
         <div class="p-4 border-t border-gray-200">
-            <a href="#" onclick="AuthManager.logout(); return false;" class="flex items-center px-4 py-2 text-gray-600 hover:text-red-500 hover:bg-red-50 rounded-lg transition-smooth">
+            <a href="#" onclick="AuthManager.logout(); return false;"
+                class="flex items-center px-4 py-2 text-gray-600 hover:text-red-500 hover:bg-red-50 rounded-lg transition-smooth">
                 <i class="fa-solid fa-arrow-right-from-bracket w-6 text-center mr-2"></i> Déconnexion
             </a>
         </div>
@@ -70,19 +195,52 @@
 
     <!-- Main Content wrapper -->
     <div class="flex-1 flex flex-col h-screen overflow-hidden">
-        
+
         <!-- Top Navbar -->
-        <header class="h-20 bg-white border-b border-gray-200 flex items-center justify-between px-4 sm:px-6 z-10 w-full">
+        <header
+            class="h-20 bg-white border-b border-gray-200 flex items-center justify-between px-4 sm:px-6 z-10 w-full">
             <div class="flex items-center">
                 <button class="md:hidden text-gray-500 focus:outline-none mr-4" id="open-sidebar-btn">
                     <i class="fa-solid fa-bars text-xl"></i>
                 </button>
                 <h1 class="text-2xl font-bold text-gray-900 font-outfit">Mes Réservations</h1>
             </div>
-            
+
             <div class="flex items-center space-x-4">
+                <!-- Notifications Bell -->
+                <div class="relative" id="notifications-container">
+                    <button onclick="ChatManager.toggleNotificationsDropdown(event)"
+                        class="relative w-10 h-10 flex items-center justify-center text-gray-500 hover:text-primary hover:bg-blue-50 rounded-xl transition-smooth">
+                        <i class="fa-regular fa-bell text-lg"></i>
+                        <span id="notifications-badge"
+                            class="absolute -top-0.5 -right-0.5 bg-red-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center hidden">0</span>
+                    </button>
+                    <!-- Dropdown -->
+                    <div id="notifications-dropdown"
+                     class="fixed top-20 right-4 w-80 bg-white rounded-2xl shadow-xl border border-gray-100 z-[999] hidden opacity-0 transition-opacity duration-200 max-h-96 overflow-y-auto">
+                        <div class="p-3 border-b border-gray-100 flex justify-between items-center">
+                            <span class="text-xs font-bold text-gray-900 uppercase tracking-wider">Notifications</span>
+                            <span id="notifications-badge-dropdown" class="text-[10px] text-gray-400">0 non
+                                lue(s)</span>
+                        </div>
+                        <!-- Web Push Activation Banner -->
+                        <div id="push-activation-banner" class="bg-blue-50 p-4 border-b border-blue-100 hidden">
+                            <p class="text-xs text-blue-700 font-medium mb-2">Restez informé en temps réel ! activez les
+                                notifications bureau.</p>
+                            <button
+                                onclick="PushManager.requestPermission()"
+                                class="w-full bg-primary text-white text-xs font-bold py-2 rounded-lg hover:bg-primary-dark transition-smooth">
+                                Activer les notifications
+                            </button>
+                        </div>
+                        <div id="notifications-list-container">
+                            <!-- Dynamiquement rempli par ChatManager.renderNotifications() -->
+                        </div>
+                    </div>
+                </div>
                 <div class="flex items-center space-x-3 pl-4">
-                    <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-primary font-bold" id="user-initials">--</div>
+                    <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-primary font-bold"
+                        id="user-initials">--</div>
                     <div class="hidden sm:block text-sm">
                         <p class="font-bold text-gray-900" id="user-name-display">Chargement...</p>
                         <p class="text-xs text-gray-500">Client</p>
@@ -93,21 +251,21 @@
 
         <!-- Page Content -->
         <main class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50 p-4 sm:p-6 lg:p-8">
-            
+
             <!-- Section: Mes Réservations -->
             <div id="section-bookings" class="dashboard-section">
                 <div class="bg-white border border-gray-100 rounded-card shadow-sm overflow-hidden">
                     <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
                         <h2 class="text-lg font-bold text-gray-900">Historique de vos demandes</h2>
                     </div>
-                    
+
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
                             <thead>
                                 <tr class="text-gray-500 text-xs uppercase tracking-wider border-b border-gray-200">
                                     <th class="px-6 py-4 font-medium">Artisan & Service</th>
                                     <th class="px-6 py-4 font-medium">Date & Heure</th>
-                                    <th class="px-6 py-4 font-medium text-right">Montant estimé</th>
+                                    <th class="px-6 py-4 font-medium text-right">Montant convenu</th>
                                     <th class="px-6 py-4 font-medium text-center">Statut</th>
                                     <th class="px-6 py-4 font-medium text-right">Action</th>
                                 </tr>
@@ -125,19 +283,24 @@
                 <div class="max-w-2xl mx-auto space-y-6">
                     <div class="bg-white p-8 rounded-card border border-gray-100 shadow-sm text-center relative group">
                         <!-- Photo de profil avec overlay de changement -->
-                        <div class="relative w-32 h-32 mx-auto mb-4 cursor-pointer" onclick="document.getElementById('avatar-upload').click()">
-                            <div class="w-full h-full bg-blue-100 rounded-full flex items-center justify-center text-primary text-4xl font-bold overflow-hidden border-4 border-white shadow-md" id="profile-initials">--</div>
-                            <img id="profile-avatar-img" src="" class="absolute inset-0 w-full h-full object-cover rounded-full hidden">
-                            <div class="absolute inset-0 bg-black/40 rounded-full flex items-center justify-center opacity-0 hover:opacity-100 transition-smooth">
+                        <div class="relative w-32 h-32 mx-auto mb-4 cursor-pointer"
+                            onclick="document.getElementById('avatar-upload').click()">
+                            <div class="w-full h-full bg-blue-100 rounded-full flex items-center justify-center text-primary text-4xl font-bold overflow-hidden border-4 border-white shadow-md"
+                                id="profile-initials">--</div>
+                            <img id="profile-avatar-img" src=""
+                                class="absolute inset-0 w-full h-full object-cover rounded-full hidden">
+                            <div
+                                class="absolute inset-0 bg-black/40 rounded-full flex items-center justify-center opacity-0 hover:opacity-100 transition-smooth">
                                 <i class="fa-solid fa-camera text-white text-xl"></i>
                             </div>
                         </div>
-                        
-                        <input type="file" id="avatar-upload" class="hidden" accept="image/*" onchange="handleAvatarChange(this)">
-                        
+
+                        <input type="file" id="avatar-upload" class="hidden" accept="image/*"
+                            onchange="handleAvatarChange(this)">
+
                         <h2 class="text-2xl font-bold text-gray-900" id="profile-name">Nom de l'utilisateur</h2>
                         <p class="text-gray-500 mb-6" id="profile-email">email@exemple.com</p>
-                        
+
                         <div class="flex justify-center space-x-3">
                             <button class="btn-primary px-8" onclick="document.getElementById('avatar-upload').click()">
                                 <i class="fa-solid fa-pen-to-square mr-2"></i> Modifier la photo
@@ -145,7 +308,7 @@
                             <button class="btn-outline px-8" onclick="AuthManager.logout()">Déconnexion</button>
                         </div>
                     </div>
-                    
+
                     <div class="bg-white p-8 rounded-card border border-gray-100 shadow-sm">
                         <h3 class="text-lg font-bold mb-6 border-b pb-4">Paramètres du compte</h3>
                         <div class="space-y-4">
@@ -156,13 +319,17 @@
                                     <p class="text-xs text-gray-400">Recevoir un SMS pour chaque réservation</p>
                                 </div>
                                 <div class="flex items-center space-x-3">
-                                    <span class="text-[10px] font-bold uppercase tracking-wider text-green-500 status-label">Activé</span>
-                                    <button onclick="toggleSetting(this)" class="w-12 h-6 bg-green-500 rounded-full relative transition-all duration-300 focus:outline-none">
-                                        <div class="absolute right-1 top-1 w-4 h-4 bg-white rounded-full shadow-sm transition-all duration-300"></div>
+                                    <span
+                                        class="text-[10px] font-bold uppercase tracking-wider text-green-500 status-label">Activé</span>
+                                    <button onclick="toggleSetting(this)"
+                                        class="w-12 h-6 bg-green-500 rounded-full relative transition-all duration-300 focus:outline-none">
+                                        <div
+                                            class="absolute right-1 top-1 w-4 h-4 bg-white rounded-full shadow-sm transition-all duration-300">
+                                        </div>
                                     </button>
                                 </div>
                             </div>
-                            
+
                             <!-- Toggle 2FA -->
                             <div class="flex justify-between items-center py-3">
                                 <div>
@@ -170,9 +337,13 @@
                                     <p class="text-xs text-gray-400">Sécuriser votre compte avec un code</p>
                                 </div>
                                 <div class="flex items-center space-x-3">
-                                    <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400 status-label">Désactivé</span>
-                                    <button onclick="toggleSetting(this)" class="w-12 h-6 bg-gray-200 rounded-full relative transition-all duration-300 focus:outline-none">
-                                        <div class="absolute left-1 top-1 w-4 h-4 bg-white rounded-full shadow-sm transition-all duration-300"></div>
+                                    <span
+                                        class="text-[10px] font-bold uppercase tracking-wider text-gray-400 status-label">Désactivé</span>
+                                    <button onclick="toggleSetting(this)"
+                                        class="w-12 h-6 bg-gray-200 rounded-full relative transition-all duration-300 focus:outline-none">
+                                        <div
+                                            class="absolute left-1 top-1 w-4 h-4 bg-white rounded-full shadow-sm transition-all duration-300">
+                                        </div>
                                     </button>
                                 </div>
                             </div>
@@ -186,14 +357,16 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="favorites-list">
                     <!-- Les favoris seront injectés ici -->
                 </div>
-                
+
                 <!-- État vide -->
-                <div id="favorites-empty" class="bg-white border border-dashed border-gray-200 rounded-card p-12 text-center hidden">
+                <div id="favorites-empty"
+                    class="bg-white border border-dashed border-gray-200 rounded-card p-12 text-center hidden">
                     <div class="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
                         <i class="fa-regular fa-heart text-3xl text-gray-300"></i>
                     </div>
                     <h3 class="text-gray-900 font-bold text-lg mb-2">Vous n'avez pas encore d'artisans favoris.</h3>
-                    <p class="text-gray-500 text-sm mb-6 max-w-sm mx-auto">Ajoutez des artisans à vos favoris en cliquant sur le coeur lors de vos recherches.</p>
+                    <p class="text-gray-500 text-sm mb-6 max-w-sm mx-auto">Ajoutez des artisans à vos favoris en
+                        cliquant sur le coeur lors de vos recherches.</p>
                     <a href="search.html" class="btn-primary inline-flex items-center">
                         <i class="fa-solid fa-magnifying-glass mr-2 text-sm"></i> Trouver un Artisan
                     </a>
@@ -201,69 +374,90 @@
             </div>
 
             <!-- Section: Messages -->
-            <div id="section-messages" class="dashboard-section hidden h-full">
-                <div class="bg-white border border-gray-100 rounded-card shadow-sm h-[600px] flex overflow-hidden">
+            <div id="section-messages" class="dashboard-section hidden h-[calc(100vh-5rem)] md:h-[calc(100vh-10rem)]">
+                <div
+                    class="bg-white md:border md:border-gray-100 md:rounded-card md:shadow-sm h-full flex overflow-hidden w-full min-w-0">
                     <!-- Conversations List -->
-                    <div class="w-1/3 border-r border-gray-100 overflow-y-auto">
+                    <div class="w-full md:w-1/3 border-r border-gray-100 overflow-y-auto" id="chat-sidebar">
                         <div class="p-4 border-b border-gray-100 bg-gray-50">
-                            <input type="text" placeholder="Rechercher une discussion..." class="w-full px-3 py-2 bg-white rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-1 focus:ring-primary">
+                            <input type="text" placeholder="Rechercher une discussion..."
+                                class="w-full px-3 py-2 bg-white rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-1 focus:ring-primary">
                         </div>
                         <div class="divide-y divide-gray-50" id="conversations-list">
-                            <!-- Sarah K. -->
-                            <div class="p-4 hover:bg-blue-50 cursor-pointer transition-smooth border-l-4 border-primary bg-blue-50/30" onclick="selectConversation('Sarah K.', this)">
-                                <div class="flex items-center">
-                                    <div class="w-10 h-10 rounded-full bg-gray-200 mr-3 overflow-hidden">
-                                        <img src="https://images.unsplash.com/photo-1621905252507-b35492cc74b4?auto=format&fit=crop&w=40&q=80" class="w-full h-full object-cover">
-                                    </div>
-                                    <div class="flex-1 overflow-hidden">
-                                        <div class="flex justify-between items-center">
-                                            <h4 class="font-bold text-sm text-gray-900 truncate">Sarah K.</h4>
-                                            <span class="text-[10px] text-gray-400">14:05</span>
-                                        </div>
-                                        <p class="text-xs text-primary font-medium truncate">C'est entendu, je serai là à 14h...</p>
-                                    </div>
-                                </div>
-                            </div>
-                            <!-- Marc Dubois -->
-                            <div class="p-4 hover:bg-blue-50 cursor-pointer transition-smooth border-l-4 border-transparent" onclick="selectConversation('Marc Dubois', this)">
-                                <div class="flex items-center">
-                                    <div class="w-10 h-10 rounded-full bg-gray-200 mr-3 overflow-hidden">
-                                        <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=40&q=80" class="w-full h-full object-cover">
-                                    </div>
-                                    <div class="flex-1 overflow-hidden">
-                                        <div class="flex justify-between items-center">
-                                            <h4 class="font-bold text-sm text-gray-900 truncate">Marc Dubois</h4>
-                                            <span class="text-[10px] text-gray-400">Hier</span>
-                                        </div>
-                                        <p class="text-xs text-gray-400 truncate">Merci pour votre retour.</p>
-                                    </div>
-                                </div>
-                            </div>
+                            <!-- Les conversations seront chargées ici dynamiquement par ChatManager -->
                         </div>
                     </div>
                     <!-- Chat View -->
-                    <div class="flex-1 flex flex-col bg-gray-50">
-                        <div class="p-4 border-b border-white bg-white flex items-center shadow-sm">
-                            <h4 class="font-bold text-gray-900" id="chat-with-name">Discussion avec Sarah K.</h4>
-                        </div>
-                        <div class="flex-1 p-6 space-y-4 overflow-y-auto" id="chat-messages-container">
-                            <div class="flex justify-end">
-                                <div class="bg-primary text-white p-3 rounded-2xl rounded-tr-none max-w-[80%] text-sm shadow-sm">
-                                    Bonjour, j'ai bien réservé pour demain à 14h. Est-ce ok pour vous ?
+                    <div class="hidden md:flex flex-1 min-w-0 w-full flex-col h-full bg-[#f0f4f8] md:bg-gray-50 relative"
+                        id="chat-window">
+                        <div
+                            class="p-3 md:p-4 border-b border-white bg-white flex items-center shadow-sm h-16 md:h-20 shrink-0">
+                            <div class="flex items-center gap-3">
+                                <button class="md:hidden mr-2 text-gray-500 hover:text-primary transition-colors"
+                                    onclick="toggleChatSidebar()"><i
+                                        class="fa-solid fa-arrow-left text-lg"></i></button>
+                                <div class="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary font-bold shadow-sm"
+                                    id="chat-current-avatar">...</div>
+                                <div>
+                                    <h4 class="font-bold text-gray-900 leading-tight" id="chat-with-name">Sélectionnez
+                                        une conversation</h4>
+                                    <div class="flex items-center gap-1.5" id="chat-presence-container">
+                                        <div id="chat-presence-indicator"
+                                            class="w-2 h-2 bg-gray-300 rounded-full transition-colors duration-500">
+                                        </div>
+                                        <span id="chat-presence-text"
+                                            class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Hors
+                                            ligne</span>
+                                    </div>
                                 </div>
                             </div>
-                            <div class="flex justify-start">
-                                <div class="bg-white border border-gray-100 p-3 rounded-2xl rounded-tl-none max-w-[80%] text-sm shadow-sm">
-                                    Bonjour ! Oui, c'est tout à fait entendu. J'ai bien reçu votre demande, je serai là à l'heure pile. Merci de votre confiance !
+                        </div>
+                        <div class="flex-1 px-3 py-3 md:p-6 space-y-3 md:space-y-4 overflow-y-auto overflow-x-hidden"
+                            id="chat-messages-container">
+                            <!-- Les messages seront chargés ici dynamiquement par ChatManager -->
+                        </div>
+
+                        <!-- Typing Indicator -->
+                        <div id="typing-indicator" class="px-6 py-2 hidden">
+                            <div class="flex items-center gap-2 text-xs text-gray-400 font-medium italic">
+                                <div class="flex gap-1">
+                                    <span class="w-1 h-1 bg-gray-400 rounded-full animate-bounce"
+                                        style="animation-delay: 0.1s"></span>
+                                    <span class="w-1 h-1 bg-gray-400 rounded-full animate-bounce"
+                                        style="animation-delay: 0.2s"></span>
+                                    <span class="w-1 h-1 bg-gray-400 rounded-full animate-bounce"
+                                        style="animation-delay: 0.3s"></span>
                                 </div>
+                                <span id="typing-text">L'artisan écrit...</span>
                             </div>
                         </div>
-                        <div class="p-4 bg-white border-t border-gray-100">
+                        <div class="px-3 py-3 md:p-4 bg-white border-t border-gray-100" id="chat-input-wrapper">
+                            <!-- Preview Fichier Sélectionné -->
+                            <div id="chat-file-preview"
+                                class="hidden mb-2 p-2 bg-blue-50 border border-blue-100 rounded-lg flex justify-between items-center">
+                                <div class="flex items-center gap-2 overflow-hidden">
+                                    <i class="fa-solid fa-file-arrow-up text-primary"></i>
+                                    <span id="chat-file-name" class="text-xs text-gray-700 truncate font-medium"></span>
+                                </div>
+                                <button onclick="ChatManager.clearFile()"
+                                    class="w-6 h-6 flex items-center justify-center text-gray-400 hover:text-red-500 transition-colors">
+                                    <i class="fa-solid fa-circle-xmark"></i>
+                                </button>
+                            </div>
                             <div class="flex space-x-2">
-                                <input type="text" id="chat-input" placeholder="Écrire votre message..." class="flex-1 px-4 py-2 bg-gray-50 rounded-full border border-gray-100 focus:outline-none focus:ring-1 focus:ring-primary text-sm" onkeypress="if(event.key === 'Enter') sendMessage()">
-                                <button onclick="sendMessage()" class="w-10 h-10 bg-primary text-white rounded-full flex items-center justify-center hover:bg-primary-dark transition-smooth shadow-md">
+                                <input type="text" id="chat-input" placeholder="&Eacute;crire votre message..."
+                                    class="flex-1 min-w-0 px-4 py-2 bg-gray-50 rounded-full border border-gray-100 focus:outline-none focus:ring-1 focus:ring-primary text-sm"
+                                    onkeypress="if(event.key === 'Enter') ChatManager.sendMessage()">
+                                <button onclick="ChatManager.sendMessage()"
+                                    class="w-10 h-10 bg-primary text-white rounded-full flex items-center justify-center hover:bg-primary-dark transition-smooth shadow-md">
                                     <i class="fa-solid fa-paper-plane text-sm"></i>
                                 </button>
+                                <button type="button" onclick="document.getElementById('chat-file-input').click()"
+                                    class="w-10 h-10 flex items-center justify-center text-gray-400 hover:text-primary transition-colors">
+                                    <i class="fa-solid fa-paperclip text-lg"></i>
+                                </button>
+                                <input type="file" id="chat-file-input" class="hidden"
+                                    onchange="ChatManager.handleFileSelect(event)">
                             </div>
                         </div>
                     </div>
@@ -273,85 +467,291 @@
         </main>
     </div>
 
+    <!-- Quote Modal (Bon pour accord) -->
+    <div id="quote-modal"
+        class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-[2rem] shadow-premium max-w-lg w-full p-10 transform scale-95 transition-transform duration-300"
+            id="quote-modal-content">
+            <div class="mb-6 flex justify-between items-start">
+                <div>
+                    <h3 class="text-2xl font-bold font-poppins text-gray-900">Devis <span
+                            class="text-primary text-sm ml-2" id="quote-id-display"></span></h3>
+                    <p class="text-sm text-gray-500 mt-1">Émis par <strong id="quote-artisan-name">...</strong></p>
+                </div>
+                <div class="bg-blue-50 text-primary px-3 py-1 rounded-lg font-bold text-sm">
+                    <span id="quote-amount">0</span> FCFA
+                </div>
+            </div>
+
+            <div class="bg-gray-50 p-4 rounded-xl border border-gray-100 mb-6 text-sm text-gray-700">
+                <p class="mb-2"><strong>Détail de la prestation :</strong> <span id="quote-details">...</span></p>
+                <p><strong>Délai estimé :</strong> <span id="quote-deadline">À convenir</span></p>
+            </div>
+
+            <div class="flex items-start mb-8 p-4 border border-blue-100 bg-blue-50/30 rounded-xl cursor-pointer hover:bg-blue-50 transition-smooth"
+                onclick="const cb = document.getElementById('bon-pour-accord'); cb.checked = !cb.checked; cb.dispatchEvent(new Event('change'));">
+                <input type="checkbox" id="bon-pour-accord"
+                    class="mt-1 w-5 h-5 text-primary rounded border-gray-300 focus:ring-primary cursor-pointer pointer-events-none"
+                    onchange="document.getElementById('btn-accept-quote').disabled = !this.checked; document.getElementById('btn-accept-quote').classList.toggle('opacity-50', !this.checked); document.getElementById('btn-accept-quote').classList.toggle('cursor-not-allowed', !this.checked);">
+                <div class="ml-3 pointer-events-none">
+                    <label class="text-sm font-bold text-gray-900 cursor-pointer">Bon pour accord</label>
+                    <p class="text-xs text-gray-500 mt-1">En cochant cette case, j'accepte ce devis. Ce clic vaut
+                        signature électronique et transforme le devis en contrat. Un PDF me sera envoyé par email.</p>
+                </div>
+            </div>
+
+            <div class="flex flex-col space-y-3">
+                <button type="button" id="btn-accept-quote"
+                    class="btn-primary py-4 px-6 rounded-btn transition-smooth w-full shadow-md flex items-center justify-center space-x-2 opacity-50 cursor-not-allowed"
+                    disabled onclick="acceptQuoteAndPay()">
+                    <i class="fa-solid fa-credit-card"></i>
+                    <span>Accepter & Payer</span>
+                </button>
+                <button type="button" id="btn-negotiate-quote"
+                    class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-3 px-6 rounded-btn transition-smooth w-full flex items-center justify-center space-x-2"
+                    onclick="negotiateQuote()">
+                    <i class="fa-regular fa-comments"></i>
+                    <span>Discuter / Négocier</span>
+                </button>
+                <button type="button" class="text-gray-400 text-sm py-2 hover:text-gray-800"
+                    onclick="hideQuoteModal()">Plus tard</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal Mock for Payments (FedaPay) -->
-    <div id="payment-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
-        <div class="bg-white rounded-[2rem] shadow-premium max-w-md w-full p-10 transform scale-95 transition-transform duration-300" id="modal-content">
+    <div id="payment-modal"
+        class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-[2rem] shadow-premium max-w-md w-full p-10 transform scale-95 transition-transform duration-300"
+            id="modal-content">
             <div class="text-center mb-6">
                 <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
                     <i class="fa-solid fa-lock text-2xl text-primary"></i>
                 </div>
-                <h3 class="text-xl font-bold font-poppins text-gray-900">Paiement de l'acompte</h3>
-                <p class="text-sm text-gray-500 mt-2">Vous allez régler un acompte de <strong id="acompte-amount">...</strong> (30%) pour sécuriser votre réservation via FedaPay (Escrow).</p>
+                <h3 class="text-xl font-bold font-poppins text-gray-900">Paiement Sécurisé</h3>
+                <p class="text-sm text-gray-500 mt-2">Vous allez régler le montant total de <strong
+                        id="escrow-total-amount">...</strong> pour sécuriser votre réservation. Les fonds seront bloqués
+                    en escrow sur la plateforme ; l'artisan est payé après votre validation finale. Si vous et l'artisan
+                    en convenez dans la discussion, un premier déblocage partiel peut être prévu avant le solde.</p>
             </div>
-            
+
             <div class="flex flex-col space-y-3">
-                <button type="button" class="bg-yellow-400 hover:bg-yellow-500 text-black font-bold py-3 px-6 rounded-btn transition-smooth w-full shadow-md flex justify-center items-center" onclick="processPayment()">
-                    <i class="fa-solid fa-mobile-screen mr-2"></i> Payer via MTN MoMo
+                <!-- MTN MoMo : Jaune #FFCB00 / texte noir -->
+                <button type="button" style="background-color:#FFCB00; color:#1a1a1a;"
+                    class="hover:opacity-90 font-bold py-3 px-5 rounded-btn transition-smooth w-full shadow-md flex items-center gap-3 group"
+                    onclick="processPayment()">
+                    <img src="images/logo-mtn.png" alt="MTN"
+                        class="h-7 w-auto rounded object-contain bg-white p-0.5 shadow-sm">
+                    <span class="flex-1 text-left">Payer via MTN MoMo</span>
+                    <i
+                        class="fa-solid fa-chevron-right text-xs opacity-60 group-hover:translate-x-1 transition-transform"></i>
                 </button>
-                <button type="button" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-btn transition-smooth w-full shadow-md flex justify-center items-center" onclick="processPayment()">
-                    <i class="fa-solid fa-mobile-screen mr-2"></i> Payer via Moov Money
+                <!-- Moov Africa : Bleu #0066CC / texte blanc -->
+                <button type="button" style="background-color:#0066CC; color:#ffffff;"
+                    class="hover:opacity-90 font-bold py-3 px-5 rounded-btn transition-smooth w-full shadow-md flex items-center gap-3 group"
+                    onclick="processPayment()">
+                    <img src="images/logo-moov.png" alt="Moov Africa"
+                        class="h-7 w-auto rounded object-contain bg-white p-0.5 shadow-sm">
+                    <span class="flex-1 text-left">Payer via Moov Money</span>
+                    <i
+                        class="fa-solid fa-chevron-right text-xs opacity-60 group-hover:translate-x-1 transition-transform"></i>
                 </button>
-                <button type="button" class="bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 px-6 rounded-btn transition-smooth w-full shadow-md flex justify-center items-center" onclick="processPayment()">
-                    <i class="fa-solid fa-mobile-screen mr-2"></i> Payer via Celtis Momo
+                <!-- Celtiis : Bleu foncé #1B3A6B / texte blanc -->
+                <button type="button" style="background-color:#1B3A6B; color:#ffffff;"
+                    class="hover:opacity-90 font-bold py-3 px-5 rounded-btn transition-smooth w-full shadow-md flex items-center gap-3 group"
+                    onclick="processPayment()">
+                    <img src="images/logo-celtiis.png" alt="Celtiis"
+                        class="h-7 w-auto rounded object-contain bg-white p-0.5 shadow-sm">
+                    <span class="flex-1 text-left">Payer via Celtiis Momo</span>
+                    <i
+                        class="fa-solid fa-chevron-right text-xs opacity-60 group-hover:translate-x-1 transition-transform"></i>
                 </button>
-                <button type="button" class="text-gray-500 font-medium py-2 hover:text-gray-800" onclick="hidePaymentModal()">Annuler</button>
+                <button type="button" class="text-gray-500 font-medium py-2 hover:text-gray-800"
+                    onclick="hidePaymentModal()">Annuler</button>
             </div>
         </div>
     </div>
 
     <!-- Validation Modal -->
-    <div id="validation-modal" class="fixed inset-0 bg-black bg-opacity-50 z-[100] flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
-        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full p-8 transform scale-95 transition-transform duration-300" id="validation-modal-content">
+    <div id="validation-modal"
+        class="fixed inset-0 bg-black bg-opacity-50 z-[100] flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
+        <div class="relative bg-white rounded-xl shadow-2xl max-w-md w-full p-8 transform scale-95 transition-transform duration-300"
+            id="validation-modal-content">
+            <button type="button" onclick="hideValidationModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 hover:text-gray-800 transition-smooth flex items-center justify-center" aria-label="Fermer">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
             <div class="text-center mb-6">
                 <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
                     <i class="fa-solid fa-shield-halved text-2xl text-purple-600"></i>
                 </div>
                 <h3 class="text-xl font-bold font-poppins text-gray-900">Validation de la prestation</h3>
-                <p class="text-sm text-gray-500 mt-2">Veuillez saisir le code à 4 chiffres reçu par SMS pour confirmer que le travail a été effectué et libérer le paiement pour l'artisan.</p>
+                <p class="text-sm text-gray-500 mt-2">Veuillez saisir le code à 4 chiffres reçu par email pour confirmer
+                    que le travail a été effectué et libérer le paiement pour l'artisan.</p>
             </div>
-            
+
             <div class="flex flex-col space-y-4">
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1 text-left">Code de validation</label>
-                    <input type="text" id="validation-code" placeholder="Ex: 1234" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-500 text-center text-xl tracking-[1em] font-bold" maxlength="4">
-                    <p id="validation-error" class="text-red-500 text-xs mt-1 hidden text-left">Code invalide. Veuillez réessayer.</p>
+                    <input type="text" id="validation-code" placeholder="Ex: 1234"
+                        class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-500 text-center text-xl tracking-[1em] font-bold"
+                        maxlength="4">
+                    <p id="validation-error" class="text-red-500 text-xs mt-1 hidden text-left">Code invalide. Veuillez
+                        réessayer.</p>
                 </div>
-                <button type="button" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-btn transition-smooth w-full shadow-md" onclick="processValidation()">
+                <button type="button"
+                    class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-btn transition-smooth w-full shadow-md"
+                    onclick="processValidation()">
                     Confirmer & Libérer les fonds
                 </button>
                 <div class="flex justify-between items-center text-sm px-1">
-                    <button type="button" class="text-gray-500 hover:text-gray-800" onclick="hideValidationModal()">Plus tard (48h max)</button>
-                    <button type="button" class="text-red-500 hover:text-red-700 font-medium" onclick="hideValidationModal(); openDisputeModal();">Signaler Litige</button>
+                    <button type="button" class="text-gray-500 hover:text-gray-800" onclick="hideValidationModal()">Plus
+                        tard, pendant la période de révision</button>
+                    <button type="button" class="text-red-500 hover:text-red-700 font-medium"
+                        onclick="hideValidationModal(); openDisputeModal();">Signaler Litige</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Work In Progress Modal -->
+    <div id="work-progress-modal"
+        class="fixed inset-0 bg-black bg-opacity-50 z-[100] flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
+        <div class="relative bg-white rounded-xl shadow-2xl max-w-md w-full p-8 transform scale-95 transition-transform duration-300"
+            id="work-progress-modal-content">
+            <button type="button" onclick="hideWorkInProgressModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 hover:text-gray-800 transition-smooth flex items-center justify-center" aria-label="Fermer">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="text-center">
+                <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fa-solid fa-person-digging text-2xl text-blue-600"></i>
+                </div>
+                <h3 class="text-xl font-bold font-poppins text-gray-900">Travaux encore en cours</h3>
+                <p class="text-sm text-gray-500 mt-3 leading-relaxed">
+                    L'artisan n'a pas encore déclaré la fin des travaux. Le code de validation sera envoyé par email dès qu'il soumettra le travail terminé.
+                </p>
+                <p class="text-sm text-gray-500 mt-2 leading-relaxed">
+                    Vous pouvez patienter ou continuer la discussion avec l'artisan si vous avez besoin d'une précision.
+                </p>
+                <button type="button" onclick="hideWorkInProgressModal()" class="mt-6 bg-primary hover:bg-primary-dark text-white font-bold py-3 px-6 rounded-btn transition-smooth w-full shadow-md">
+                    Compris
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dispute Modal -->
+    <div id="client-dispute-modal"
+        class="fixed inset-0 bg-black bg-opacity-50 z-[110] flex items-start justify-center hidden opacity-0 transition-opacity duration-300 px-4 py-4 sm:py-8 overflow-y-auto">
+        <div class="relative bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 sm:p-8 transform scale-95 transition-transform duration-300 my-auto max-h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-4rem)] overflow-y-auto"
+            id="client-dispute-modal-content">
+            <button type="button" onclick="hideDisputeModal()"
+                class="absolute top-4 right-4 w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 hover:text-gray-800 transition-smooth flex items-center justify-center"
+                aria-label="Fermer">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="mb-6 pr-8">
+                <div class="w-14 h-14 bg-red-50 rounded-2xl flex items-center justify-center mb-4">
+                    <i class="fa-solid fa-scale-balanced text-2xl text-red-500"></i>
+                </div>
+                <h3 class="text-xl font-bold font-poppins text-gray-900">Signaler un problème</h3>
+                <p class="text-sm text-gray-500 mt-2 leading-relaxed">
+                    Décrivez clairement ce qui bloque la validation. Les fonds restent protégés pendant l'analyse du dossier.
+                </p>
+            </div>
+
+            <div class="space-y-4">
+                <div class="bg-amber-50 border border-amber-100 rounded-xl p-4 text-sm text-amber-800">
+                    <p class="font-bold mb-1"><i class="fa-solid fa-circle-info mr-2"></i>Avant d'ouvrir un litige</p>
+                    <p class="leading-relaxed">Essayez d'abord d'expliquer le problème dans la messagerie. Si aucun accord n'est possible, l'admin pourra consulter la conversation et arbitrer.</p>
+                </div>
+
+                <div>
+                    <label for="dispute-category" class="block text-sm font-bold text-gray-700 mb-2">Type de problème</label>
+                    <select id="dispute-category"
+                        class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-400 bg-white text-sm">
+                        <option value="">Choisir une catégorie</option>
+                        <option value="Travail non conforme">Travail non conforme</option>
+                        <option value="Travail incomplet">Travail incomplet</option>
+                        <option value="Délai non respecté">Délai non respecté</option>
+                        <option value="Dégât ou dommage constaté">Dégât ou dommage constaté</option>
+                        <option value="Autre problème">Autre problème</option>
+                    </select>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="dispute-description" class="block text-sm font-bold text-gray-700">Description détaillée</label>
+                        <span id="dispute-counter" class="text-xs text-gray-400">0/500</span>
+                    </div>
+                    <textarea id="dispute-description" rows="5" maxlength="500"
+                        oninput="updateDisputeCounter()"
+                        class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-400 resize-none text-sm"
+                        placeholder="Expliquez le problème, ce qui était convenu, ce qui manque, et ce que vous attendez comme résolution."></textarea>
+                </div>
+
+                <div>
+                    <label for="dispute-proofs" class="block text-sm font-bold text-gray-700 mb-2">Preuves jointes <span class="text-gray-400 font-medium">(optionnel, 3 max)</span></label>
+                    <input id="dispute-proofs" type="file" multiple accept="image/png,image/jpeg,application/pdf"
+                        class="w-full text-sm text-gray-500 file:mr-3 file:rounded-lg file:border-0 file:bg-red-50 file:px-4 file:py-2 file:text-sm file:font-bold file:text-red-600 hover:file:bg-red-100">
+                    <p class="text-xs text-gray-400 mt-2">Formats acceptés : JPG, PNG ou PDF. Taille maximale : 5 Mo par fichier.</p>
+                </div>
+
+                <label class="flex items-start gap-3 bg-gray-50 rounded-xl p-4 cursor-pointer">
+                    <input id="dispute-confirm" type="checkbox"
+                        class="mt-1 w-4 h-4 text-red-500 border-gray-300 rounded focus:ring-red-400">
+                    <span class="text-sm text-gray-600 leading-relaxed">
+                        Je confirme que les informations fournies sont exactes et que je souhaite transmettre ce dossier à l'administration ArtisanConnect.
+                    </span>
+                </label>
+
+                <p id="dispute-error" class="hidden text-sm text-red-500 font-medium"></p>
+
+                <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                    <button type="button" onclick="hideDisputeModal()"
+                        class="sm:flex-1 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-bold py-3 px-5 rounded-xl transition-smooth">
+                        Annuler
+                    </button>
+                    <button id="btn-submit-dispute" type="button" onclick="submitDispute()"
+                        class="sm:flex-1 bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-5 rounded-xl transition-smooth shadow-md">
+                        <i class="fa-solid fa-paper-plane mr-2"></i>Envoyer le litige
+                    </button>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Review Modal -->
-    <div id="review-modal" class="fixed inset-0 bg-black bg-opacity-50 z-[100] flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
-        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full p-8 transform scale-95 transition-transform duration-300" id="review-modal-content">
+    <div id="review-modal"
+        class="fixed inset-0 bg-black bg-opacity-50 z-[100] flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full p-8 transform scale-95 transition-transform duration-300"
+            id="review-modal-content">
             <div class="text-center mb-6">
                 <div class="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-4">
                     <i class="fa-solid fa-star text-2xl text-yellow-500"></i>
                 </div>
                 <h3 class="text-xl font-bold font-poppins text-gray-900">Notez l'artisan</h3>
             </div>
-            
-            <div class="flex justify-center space-x-2 text-3xl text-gray-300 mb-6 cursor-pointer">
-                <i class="fa-solid fa-star hover:text-yellow-400"></i>
-                <i class="fa-solid fa-star hover:text-yellow-400"></i>
-                <i class="fa-solid fa-star hover:text-yellow-400"></i>
-                <i class="fa-solid fa-star hover:text-yellow-400"></i>
-                <i class="fa-solid fa-star hover:text-yellow-400"></i>
+
+            <div id="star-rating" class="flex justify-center space-x-2 text-3xl text-gray-300 mb-6 cursor-pointer">
+                <i class="fa-solid fa-star star-item hover:text-yellow-400" data-value="1"></i>
+                <i class="fa-solid fa-star star-item hover:text-yellow-400" data-value="2"></i>
+                <i class="fa-solid fa-star star-item hover:text-yellow-400" data-value="3"></i>
+                <i class="fa-solid fa-star star-item hover:text-yellow-400" data-value="4"></i>
+                <i class="fa-solid fa-star star-item hover:text-yellow-400" data-value="5"></i>
             </div>
 
-            <textarea class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary mb-4" rows="3" placeholder="Laissez un commentaire détaillé..."></textarea>
-            
+            <textarea id="review-comment"
+                class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary mb-4"
+                rows="3" placeholder="Laissez un commentaire détaillé..."></textarea>
+
             <div class="flex flex-col space-y-3">
-                <button type="button" class="btn-primary py-3 px-6 rounded-btn transition-smooth w-full shadow-md" onclick="submitReview()">
+                <button type="button" class="btn-primary py-3 px-6 rounded-btn transition-smooth w-full shadow-md"
+                    onclick="submitReview()">
                     Publier l'avis
                 </button>
-                <button type="button" class="text-gray-500 font-medium py-2 hover:text-gray-800" onclick="hideReviewModal()">Fermer</button>
+                <button type="button" class="text-gray-500 font-medium py-2 hover:text-gray-800"
+                    onclick="hideReviewModal()">Fermer</button>
             </div>
         </div>
     </div>
@@ -359,59 +759,56 @@
     <script>
         let currentUserName = 'Me (Client)';
 
-        document.addEventListener('DOMContentLoaded', () => {
-            if (!AuthManager.checkPageAccess()) return;
-            
-            const user = AuthManager.getCurrentUser();
-            if (user.role !== 'client' && user.account_type !== 'client') {
-                window.location.href = 'auth.html';
-                return;
-            }
-            
-            currentUserName = user.name;
-            
-            // Populate user info
-            const nameDisplay = document.getElementById('user-name-display');
-            const initialsDisplay = document.getElementById('user-initials');
-            if(nameDisplay) nameDisplay.textContent = user.name;
-            if(initialsDisplay) initialsDisplay.textContent = user.name.substring(0, 2).toUpperCase();
-            
-            // --- FIX PERSISTANCE PHOTO (AMÉLIORÉ) ---
+        // --- FIX PERSISTANCE PHOTO (AMÉLIORÉ) ---
+        function refreshProfileUI(user) {
+            if (!user) return;
             const userEmail = user.email || 'guest';
             const savedAvatar = localStorage.getItem('avatar_' + userEmail);
-            
+
+            const nameDisplay = document.getElementById('user-name-display');
+            const initialsDisplay = document.getElementById('user-initials');
+            if (nameDisplay) nameDisplay.textContent = user.name;
+            if (initialsDisplay) initialsDisplay.textContent = user.name.substring(0, 2).toUpperCase();
+
             if (savedAvatar) {
                 const avatarImg = document.getElementById('profile-avatar-img');
                 const initialsDiv = document.getElementById('profile-initials');
-                const topInitials = document.getElementById('user-initials');
-
                 if (avatarImg) {
                     avatarImg.src = savedAvatar;
                     avatarImg.classList.remove('hidden');
                 }
                 if (initialsDiv) initialsDiv.classList.add('hidden');
-                if (topInitials) topInitials.innerHTML = `<img src="${savedAvatar}" class="w-full h-full object-cover rounded-full">`;
             }
+        }
 
-            // Populate profile section
-            const pName = document.getElementById('profile-name');
-            const pEmail = document.getElementById('profile-email');
-            const pInitials = document.getElementById('profile-initials');
-            
-            if(pName) pName.textContent = user.name;
-            if(pEmail) pEmail.textContent = user.email || (user.name.toLowerCase().replace(' ', '.') + '@artisan.bj');
-            if(pInitials && !savedAvatar) pInitials.textContent = user.name.substring(0, 2).toUpperCase();
 
-            renderClientBookings();
-            renderFavorites();
 
-            // Check for hash in URL to switch tab
-            const hash = window.location.hash.replace('#', '');
-            if(['profile', 'bookings', 'favorites', 'messages'].includes(hash)) {
-                const targetLink = document.querySelector(`a[onclick*="${hash}"]`);
-                if(targetLink) switchTab(hash, targetLink);
-            }
-        });
+        // Setup Bon Pour Accord listener
+        const bpaCheckbox = document.getElementById('bon-pour-accord');
+        if (bpaCheckbox) {
+            bpaCheckbox.addEventListener('change', function () {
+                const btn = document.getElementById('btn-accept-quote');
+                if (this.checked) {
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                } else {
+                    btn.disabled = true;
+                    btn.classList.add('opacity-50', 'cursor-not-allowed');
+                }
+            });
+        }
+
+        // Check for hash in URL to switch tab
+        const hash = window.location.hash.replace('#', '');
+        if (['profile', 'bookings', 'favorites', 'messages'].includes(hash)) {
+            const targetLink = document.querySelector(`a[onclick*="${hash}"]`);
+            if (targetLink) switchTab(hash, targetLink);
+        }
+
+
+        function toggleNotificationsDropdown(event) {
+            if (window.ChatManager) ChatManager.toggleNotificationsDropdown(event);
+        }
 
         function switchTab(tabId, element) {
             // Update Sidebar UI
@@ -434,28 +831,35 @@
                 'messages': 'Messages'
             };
             document.querySelector('header h1').textContent = titles[tabId];
-            
+
             // Update URL hash
             window.location.hash = tabId;
+
+            if (tabId === 'messages') {
+                document.body.classList.add('chat-active');
+                ChatManager.loadConversations();
+            } else {
+                document.body.classList.remove('chat-active');
+            }
         }
 
         function handleAvatarChange(input) {
             if (input.files && input.files[0]) {
                 const reader = new FileReader();
-                reader.onload = function(e) {
+                reader.onload = function (e) {
                     const img = document.getElementById('profile-avatar-img');
                     const initials = document.getElementById('profile-initials');
                     const topInitials = document.getElementById('user-initials');
                     const user = AuthManager.getCurrentUser();
-                    
+
                     // Update UI
                     img.src = e.target.result;
                     img.classList.remove('hidden');
                     initials.classList.add('hidden');
-                    
+
                     // Update Top Navbar Initials too
                     topInitials.innerHTML = `<img src="${e.target.result}" class="w-full h-full object-cover rounded-full">`;
-                    
+
                     // FIX : On enregistre la photo spécifiquement pour CET utilisateur (via son email)
                     if (user && user.email) {
                         localStorage.setItem('avatar_' + user.email, e.target.result);
@@ -471,110 +875,171 @@
             const label = container.querySelector('.status-label');
             const isActive = btn.classList.contains('bg-green-500');
             const settingName = container.parentElement.querySelector('span').textContent;
-            
+
             if (isActive) {
                 // Deactivate
                 btn.classList.remove('bg-green-500');
                 btn.classList.add('bg-gray-200');
                 circle.classList.remove('right-1');
                 circle.classList.add('left-1');
-                if(label) {
+                if (label) {
                     label.textContent = 'Désactivé';
                     label.classList.remove('text-green-500');
                     label.classList.add('text-gray-400');
                 }
                 // Sauvegarde pour la démo
-                if(settingName.includes('deux facteurs')) localStorage.setItem('2fa_enabled', 'false');
+                if (settingName.includes('deux facteurs')) localStorage.setItem('2fa_enabled', 'false');
             } else {
                 // Activate
                 btn.classList.remove('bg-gray-200');
                 btn.classList.add('bg-green-500');
                 circle.classList.remove('left-1');
                 circle.classList.add('right-1');
-                if(label) {
+                if (label) {
                     label.textContent = 'Activé';
                     label.classList.remove('text-gray-400');
                     label.classList.add('text-green-500');
                 }
                 // Sauvegarde pour la démo
-                if(settingName.includes('deux facteurs')) localStorage.setItem('2fa_enabled', 'true');
+                if (settingName.includes('deux facteurs')) localStorage.setItem('2fa_enabled', 'true');
             }
         }
+        function setupRoleSwitchUI(user) {
+            const artisanBtn = document.getElementById('role-switch-artisan-btn');
+            if (!artisanBtn || !user) return;
 
-        let currentPayingBookingId = null;
+            artisanBtn.classList.remove('hidden');
+            const roles = user.roles || [];
+            artisanBtn.innerHTML = roles.includes('artisan')
+                ? '<i class="fa-solid fa-hammer w-6 text-center mr-2"></i> Mode artisan'
+                : '<i class="fa-solid fa-user-plus w-6 text-center mr-2"></i> Devenir artisan';
+        }
 
-        function renderClientBookings() {
-            // Fetch bookings for the logged-in client
-            const bookings = window.bookingManager.getClientBookings(currentUserName);
-            const tbody = document.getElementById('client-bookings-table');
-            tbody.innerHTML = '';
-            
-            if(bookings.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" class="px-6 py-4 text-center text-gray-500">Vous n\'avez aucune réservation pour le moment. <a href="index.html" class="text-primary hover:underline">Rechercher un artisan</a></td></tr>';
+        async function handleArtisanModeClick() {
+            const user = AuthManager.getCurrentUser();
+            if (!user) return;
+
+            if ((user.roles || []).includes('artisan')) {
+                await AuthManager.switchMode('artisan');
                 return;
             }
 
-            bookings.forEach(b => {
-                let badgeClass = '';
-                let badgeText = '';
-                let actionBtn = '';
-                
-                if(b.status === 'pending') {
-                    badgeClass = 'bg-yellow-100 text-yellow-800';
-                    badgeText = 'En attente';
-                    actionBtn = `<span class="text-xs text-gray-400 italic">En attente de réponse...</span>`;
-                } else if(b.status === 'confirmed') {
-                    badgeClass = 'bg-green-100 text-green-800';
-                    badgeText = 'Acceptée';
-                    // Need to pay deposit
-                    actionBtn = `<button onclick="openPaymentModal('${b.id}', ${b.amount})" class="btn-primary py-1.5 px-3 text-xs w-full shadow-sm"><i class="fa-solid fa-wallet mr-1"></i> Payer Acompte</button>`;
-                } else if(b.status === 'paid') {
-                    badgeClass = 'bg-blue-100 text-blue-800';
-                    badgeText = 'Acompte Payé (Escrow)';
-                    actionBtn = `<button class="btn-outline py-1.5 px-3 text-xs w-full"><i class="fa-regular fa-message mr-1"></i> Contacter</button>`;
-                } else if(b.status === 'completed_by_artisan') {
-                    badgeClass = 'bg-purple-100 text-purple-800 border items-center border-purple-200';
-                    badgeText = 'Validation client requise';
-                    actionBtn = `
-                        <button onclick="openValidationModal('${b.id}')" class="bg-purple-600 hover:bg-purple-700 text-white font-medium py-1.5 px-3 rounded shadow-sm text-[11px] w-full mb-1 transition-smooth">
-                            <i class="fa-solid fa-check-double mr-1"></i> Valider code SMS
-                        </button>
-                        <p class="text-[9px] text-gray-400 text-center italic">Expire dans 48h</p>
-                    `;
-                } else if (b.status === 'cancelled') {
-                    badgeClass = 'bg-red-100 text-red-800';
-                    badgeText = 'Annulée / Refusée';
-                    actionBtn = `<button class="btn-outline py-1.5 px-3 text-xs w-full text-red-500 px-0"><i class="fa-solid fa-trash mr-1"></i> Supprimer</button>`;
-                } else {
-                    badgeClass = 'bg-gray-100 text-gray-600';
-                    badgeText = 'Terminée';
-                    actionBtn = `<button class="btn-outline py-1.5 px-3 text-xs w-full"><i class="fa-solid fa-star mr-1"></i> Laisser un avis</button>`;
+            if (!confirm("Activer votre profil artisan sur ce meme compte ?")) return;
+            await AuthManager.enableRoleAndRedirect('artisan');
+        }
+
+        async function renderClientBookings() {
+            try {
+                const response = await fetch(`${AuthManager.apiUrl}/reservations?role=client`, {
+                    headers: {
+                        'Authorization': `Bearer ${AuthManager.getCurrentUser()?.token}`,
+                        'Accept': 'application/json'
+                    }
+                });
+                const data = await response.json();
+                const bookings = data.success ? data.reservations : data; // Dépend de ton retour API
+
+                const tbody = document.getElementById('client-bookings-table');
+                tbody.innerHTML = '';
+
+                if (!bookings || bookings.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="px-6 py-4 text-center text-gray-500">Vous n\'avez aucune réservation pour le moment. <a href="search.html" class="text-primary hover:underline">Rechercher un artisan</a></td></tr>';
+                    return;
                 }
 
-                tbody.innerHTML += `
-                    <tr class="border-b border-gray-50 hover:bg-gray-50">
-                        <td class="px-6 py-4">
-                            <p class="font-bold text-gray-900">${b.artisanName}</p>
-                            <p class="text-xs text-gray-500">${b.service}</p>
-                        </td>
-                        <td class="px-6 py-4">
-                            <p class="font-medium text-gray-900">${b.date}</p>
-                            <p class="text-xs text-gray-500">${b.time}</p>
-                        </td>
-                        <td class="px-6 py-4 text-right">
-                            <p class="font-bold text-gray-900">${b.amount ? b.amount + ' FCFA' : 'Sur Devis'}</p>
-                        </td>
-                        <td class="px-6 py-4 text-center">
-                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide ${badgeClass}">
-                                ${badgeText}
-                            </span>
-                        </td>
-                        <td class="px-6 py-4 text-right">
-                            ${actionBtn}
-                        </td>
-                    </tr>
-                `;
-            });
+                window.currentBookingsData = bookings; // Stockage global pour accès facile
+                bookings.forEach((b, index) => {
+                    let badgeClass = '';
+                    let badgeText = '';
+                    let actionBtn = '';
+
+                    // On vérifie si un contrat est attaché (pour le bouton Devis)
+                    const hasContract = b.contrats && b.contrats.length > 0;
+                    const contract = hasContract ? b.contrats[0] : null;
+
+                    if (b.statut === 'en_attente') {
+                        if (hasContract && contract.statut === 'pending') {
+                            badgeClass = 'bg-blue-100 text-blue-800';
+                            badgeText = 'Devis Reçu';
+                            actionBtn = `<button onclick="prepareQuoteModal(${index})" class="btn-primary py-1.5 px-3 text-xs w-full shadow-sm"><i class="fa-solid fa-file-invoice mr-1"></i> Voir le devis</button>`;
+                        } else {
+                            badgeClass = 'bg-yellow-100 text-yellow-800';
+                            badgeText = 'En attente';
+                            actionBtn = `<span class="text-xs text-gray-400 italic">Attente artisan...</span>`;
+                        }
+                    } else if (b.statut === 'confirmee' || (hasContract && ['accepted', 'paye', 'active', 'pending_validation', 'termine'].includes(contract.statut))) {
+                        if (contract && contract.statut === 'accepted') {
+                            badgeClass = 'bg-blue-100 text-blue-800';
+                            badgeText = "En attente d'escrow";
+                            actionBtn = `<button onclick="openPaymentModal(${contract.id}, ${contract.montant})" class="bg-primary hover:bg-primary-dark text-white py-1.5 px-3 text-xs w-full rounded-lg shadow-sm"><i class="fa-solid fa-credit-card mr-1"></i> Procéder au paiement</button>`;
+                        } else if (contract && contract.statut === 'paye') {
+                            badgeClass = 'bg-green-100 text-green-800';
+                            badgeText = 'Paiement Sécurisé';
+                            actionBtn = `<span class="text-xs text-gray-400 italic">En attente démarrage...</span>`;
+                        } else if (contract && contract.statut === 'active') {
+                            badgeClass = 'bg-indigo-100 text-indigo-800';
+                            badgeText = 'Travaux en cours';
+                            actionBtn = `
+                                <div class="flex flex-col gap-1">
+                                    <button onclick="openReleaseFundsModal(${contract.id})" class="text-[10px] bg-white border border-primary text-primary hover:bg-primary/5 py-1 px-2 rounded-lg font-bold">Débloquer fonds</button>
+                                    <button onclick="openWorkInProgressModal()" class="btn-primary py-1.5 px-3 text-xs w-full shadow-sm">Valider Fin Travaux</button>
+                                </div>
+                            `;
+                        } else if (contract && contract.statut === 'pending_validation') {
+                            badgeClass = 'bg-orange-100 text-orange-800';
+                            badgeText = 'Travaux finis !';
+                            actionBtn = `
+                                <div class="flex flex-col gap-1">
+                                    <button onclick="openValidationModal(${contract.id})" class="bg-green-600 hover:bg-green-700 text-white py-1.5 px-3 text-xs w-full rounded-lg shadow-md animate-pulse">Valider les travaux</button>
+                                    <button onclick="openDisputeModal(${contract.id})" class="text-[10px] bg-white border border-red-200 text-red-500 hover:bg-red-50 py-1 px-2 rounded-lg font-bold">Signaler un problème</button>
+                                </div>
+                            `;
+                        } else if (contract && contract.statut === 'termine') {
+                            badgeClass = 'bg-green-100 text-green-800';
+                            badgeText = 'Terminé';
+                            actionBtn = `<span class="text-xs text-green-600 font-bold"><i class="fa-solid fa-circle-check"></i> Clôturé</span>`;
+                        } else {
+                            badgeClass = 'bg-green-100 text-green-800';
+                            badgeText = 'Marché conclu';
+                            actionBtn = `<button onclick="switchTab('messages', document.querySelector('a[onclick*=\'messages\']'))" class="btn-outline py-1.5 px-3 text-xs w-full"><i class="fa-regular fa-message mr-1"></i> Discuter</button>`;
+                        }
+                    } else if (b.statut === 'annulee') {
+                        badgeClass = 'bg-red-100 text-red-800';
+                        badgeText = 'Annulée';
+                        actionBtn = `<span class="text-xs text-gray-400">---</span>`;
+                    } else {
+                        badgeClass = 'bg-gray-100 text-gray-600';
+                        badgeText = b.statut;
+                        actionBtn = `<button class="btn-outline py-1.5 px-3 text-xs w-full">Détails</button>`;
+                    }
+
+                    tbody.innerHTML += `
+                        <tr class="border-b border-gray-50 hover:bg-gray-50">
+                            <td class="px-6 py-4">
+                                <p class="font-bold text-gray-900">${b.artisan_user?.name || 'Artisan'}</p>
+                                <p class="text-xs text-gray-500">${b.description || 'Prestation'}</p>
+                            </td>
+                            <td class="px-6 py-4">
+                                <p class="font-medium text-gray-900">${new Date(b.created_at).toLocaleDateString()}</p>
+                                <p class="text-xs text-gray-500">${new Date(b.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+                            </td>
+                            <td class="px-6 py-4 text-right">
+                                <p class="font-bold text-gray-900">${contract ? contract.montant.toLocaleString() + ' FCFA' : 'À définir'}</p>
+                            </td>
+                            <td class="px-6 py-4 text-center">
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide ${badgeClass}">
+                                    ${badgeText}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 text-right">
+                                ${actionBtn}
+                            </td>
+                        </tr>
+                    `;
+                });
+            } catch (error) {
+                console.error("Erreur de chargement des réservations", error);
+            }
         }
 
         function renderFavorites() {
@@ -611,7 +1076,7 @@
                                 <a href="profile-artisan.html?id=${f.id}" class="flex-1 text-center py-2 bg-primary text-white text-xs font-bold rounded-lg hover:bg-primary-dark transition-smooth">
                                     Réserver
                                 </a>
-                                <button class="w-10 h-8 flex items-center justify-center border border-gray-200 rounded-lg text-gray-400 hover:text-primary hover:border-primary transition-smooth">
+                                <button onclick="startConversationWithArtisan('${f.id}', '${f.name}')" class="w-10 h-8 flex items-center justify-center border border-gray-200 rounded-lg text-gray-400 hover:text-primary hover:border-primary transition-smooth">
                                     <i class="fa-regular fa-message text-sm"></i>
                                 </button>
                             </div>
@@ -622,18 +1087,139 @@
         }
 
         function removeFav(id) {
-            FavoritesManager.toggleFavorite({id: id});
+            FavoritesManager.toggleFavorite({ id: id });
             renderFavorites();
+        }
+
+        let currentQuoteBookingId = null;
+        let currentQuoteAmount = 0;
+
+        function prepareQuoteModal(index) {
+            const b = window.currentBookingsData[index];
+            const contract = b.contrats[0];
+            openQuoteModal(contract.id, contract.montant, b.artisan_user?.name || 'Artisan', contract.scope_travaux);
+        }
+
+        function openQuoteModal(id, amount, artisanName, serviceDetails) {
+            currentQuoteBookingId = id;
+            currentQuoteAmount = amount;
+
+            document.getElementById('quote-id-display').textContent = '#' + String(id).padStart(5, '0');
+            document.getElementById('quote-artisan-name').textContent = artisanName;
+            document.getElementById('quote-amount').textContent = amount.toLocaleString();
+            document.getElementById('quote-details').textContent = serviceDetails;
+
+            // Reset checkbox
+            const cb = document.getElementById('bon-pour-accord');
+            cb.checked = false;
+            cb.dispatchEvent(new Event('change'));
+
+            const modal = document.getElementById('quote-modal');
+            const modalContent = document.getElementById('quote-modal-content');
+
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modalContent.classList.remove('scale-95');
+            }, 10);
+        }
+
+        function hideQuoteModal() {
+            const modal = document.getElementById('quote-modal');
+            const modalContent = document.getElementById('quote-modal-content');
+
+            modal.classList.add('opacity-0');
+            modalContent.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        async function acceptQuoteAndPay() {
+            const btn = document.getElementById('btn-accept-quote');
+            const originalText = btn.innerHTML;
+
+            try {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Signature en cours...';
+
+                const response = await fetch(`${AuthManager.apiUrl}/contracts/${currentQuoteBookingId}/accept`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${AuthManager.getCurrentUser()?.token}`,
+                        'Accept': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // Fermer ce modal
+                    hideQuoteModal();
+
+                    // Ouvrir directement la passerelle de paiement (FedaPay)
+                    if (window.ChatManager) ChatManager.showToast("Contrat validé ! Redirection vers le paiement...", 3000);
+                    setTimeout(() => {
+                        openPaymentModal(currentQuoteBookingId, currentQuoteAmount);
+                    }, 350);
+                } else {
+                    const errMsg = "Erreur : " + (data.message || "Impossible de valider le contrat.");
+                    if (window.ChatManager) ChatManager.showToast(errMsg, 4000); else alert(errMsg);
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                }
+            } catch (error) {
+                console.error("Erreur acceptation", error);
+                alert("Une erreur réseau est survenue.");
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
+        }
+
+        async function negotiateQuote() {
+            if (!currentQuoteBookingId) return;
+            if (!confirm('Souhaitez-vous entrer en discussion avec l\'artisan pour négocier ce devis ?')) return;
+
+            const btn = document.getElementById('btn-negotiate-quote');
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Notification...';
+
+            try {
+                const response = await fetch(`${AuthManager.apiUrl}/contracts/${currentQuoteBookingId}/reject`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${AuthManager.getCurrentUser()?.token}`,
+                        'Accept': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    hideQuoteModal();
+                    if (window.ChatManager) ChatManager.showToast('Demande de négociation envoyée.', 4000);
+                    renderClientBookings();
+                } else {
+                    alert(data.message || "Erreur lors de la notification.");
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                }
+            } catch (error) {
+                console.error("Erreur negociation", error);
+                alert("Erreur réseau.");
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
         }
 
         function openPaymentModal(id, totalAmount) {
             currentPayingBookingId = id;
-            const acompte = Math.round((totalAmount || 23500) * 0.3);
-            document.getElementById('acompte-amount').textContent = acompte + ' FCFA';
-            
+            document.getElementById('escrow-total-amount').textContent = totalAmount.toLocaleString() + ' FCFA';
+
             const modal = document.getElementById('payment-modal');
             const modalContent = document.getElementById('modal-content');
-            
+
             modal.classList.remove('hidden');
             setTimeout(() => {
                 modal.classList.remove('opacity-0');
@@ -644,7 +1230,7 @@
         function hidePaymentModal() {
             const modal = document.getElementById('payment-modal');
             const modalContent = document.getElementById('modal-content');
-            
+
             modal.classList.add('opacity-0');
             modalContent.classList.add('scale-95');
             setTimeout(() => {
@@ -652,22 +1238,41 @@
             }, 300);
         }
 
-        function processPayment() {
-            if(currentPayingBookingId) {
-                // Mettre à jour le statut
-                window.bookingManager.updateBookingStatus(currentPayingBookingId, 'paid');
-                
-                const modalContent = document.getElementById('modal-content');
-                modalContent.innerHTML = `
-                    <div class="text-center py-6">
-                        <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                            <i class="fa-solid fa-check text-4xl text-green-500"></i>
-                        </div>
-                        <h3 class="text-2xl font-bold font-poppins text-gray-900 mb-2">Paiement Réussi !</h3>
-                        <p class="text-gray-600 mb-8">Votre acompte est bloqué en escrow. L'artisan en a été notifié et se déplacera le jour de l'intervention.</p>
-                        <button onclick="window.location.reload()" class="btn-primary inline-block">Retour à mes réservations</button>
-                    </div>
-                `;
+        async function processPayment() {
+            if (!currentPayingBookingId) return;
+
+            const modal = document.getElementById('payment-modal');
+            const btns = modal ? modal.querySelectorAll('button') : [];
+            btns.forEach(b => b.disabled = true);
+
+            try {
+                const response = await fetch(`${AuthManager.apiUrl}/payments/init`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${AuthManager.getCurrentUser()?.token}`,
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ contrat_id: currentPayingBookingId })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success && data.url) {
+                    // Rediriger vers la page de paiement FedaPay (sandbox)
+                    // On ferme d'abord le modal proprement
+                    hidePaymentModal();
+                    window.location.href = data.url;
+                    return;
+                }
+
+                const payErr = data.message || 'Erreur lors de l\'initialisation du paiement.';
+                if (window.ChatManager) ChatManager.showToast(payErr, 4000); else alert(payErr);
+            } catch (e) {
+                console.error('Erreur init paiement:', e);
+                if (window.ChatManager) ChatManager.showToast('Erreur réseau lors de l\'initialisation du paiement.', 4000); else alert('Erreur réseau lors de l\'initialisation du paiement.');
+            } finally {
+                btns.forEach(b => b.disabled = false);
             }
         }
 
@@ -677,10 +1282,10 @@
             currentValidatingBookingId = id;
             document.getElementById('validation-code').value = '';
             document.getElementById('validation-error').classList.add('hidden');
-            
+
             const modal = document.getElementById('validation-modal');
             const modalContent = document.getElementById('validation-modal-content');
-            
+
             modal.classList.remove('hidden');
             setTimeout(() => {
                 modal.classList.remove('opacity-0');
@@ -691,7 +1296,7 @@
         function hideValidationModal() {
             const modal = document.getElementById('validation-modal');
             const modalContent = document.getElementById('validation-modal-content');
-            
+
             modal.classList.add('opacity-0');
             modalContent.classList.add('scale-95');
             setTimeout(() => {
@@ -699,35 +1304,195 @@
             }, 300);
         }
 
-        function processValidation() {
+        function openWorkInProgressModal() {
+            const modal = document.getElementById('work-progress-modal');
+            const modalContent = document.getElementById('work-progress-modal-content');
+            if (!modal || !modalContent) return;
+
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modalContent.classList.remove('scale-95');
+            }, 10);
+        }
+
+        function hideWorkInProgressModal() {
+            const modal = document.getElementById('work-progress-modal');
+            const modalContent = document.getElementById('work-progress-modal-content');
+            if (!modal || !modalContent) return;
+
+            modal.classList.add('opacity-0');
+            modalContent.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        // ====== Release Funds Modal (remplace le prompt()) ======
+        function openReleaseFundsModal(contractId) {
+            const booking = window.currentBookingsData?.find(b =>
+                b.contrats?.some(c => c.id === contractId)
+            );
+            const contract = booking?.contrats?.find(c => c.id === contractId);
+            const maxAmount = contract?.montant || 0;
+            const artisanName = booking?.artisan_user?.name || "l'artisan";
+
+            const modal = document.getElementById('release-funds-modal');
+            const content = modal?.querySelector(':scope > div');
+            if (!modal || !content) return;
+
+            document.getElementById('release-artisan-name').textContent = artisanName;
+            document.getElementById('release-amount-range').max = maxAmount;
+            const defaultAmount = Math.min(10000, maxAmount);
+            document.getElementById('release-amount-range').value = defaultAmount;
+            document.getElementById('release-amount-display').textContent = defaultAmount.toLocaleString() + ' FCFA';
+            document.getElementById('release-max-hint').textContent = `Max : ${maxAmount.toLocaleString()} FCFA (commission 15% préservée)`;
+            document.getElementById('release-amount-input').value = defaultAmount;
+            document.getElementById('release-amount-input').max = maxAmount;
+
+            modal.dataset.contractId = contractId;
+
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                content.classList.remove('scale-95');
+            }, 10);
+        }
+
+        function closeReleaseFundsModal() {
+            const modal = document.getElementById('release-funds-modal');
+            const content = modal?.querySelector(':scope > div');
+            if (!modal) return;
+            modal.classList.add('opacity-0');
+            content?.classList.add('scale-95');
+            setTimeout(() => modal.classList.add('hidden'), 300);
+        }
+
+        function updateReleaseAmount(value) {
+            document.getElementById('release-amount-display').textContent = parseInt(value).toLocaleString() + ' FCFA';
+            document.getElementById('release-amount-input').value = value;
+        }
+
+        function updateReleaseFromInput(value) {
+            const max = parseInt(document.getElementById('release-amount-input').max) || 50000;
+            const num = parseInt(value);
+            if (num > max) {
+                document.getElementById('release-amount-input').value = max;
+                document.getElementById('release-amount-range').value = max;
+                document.getElementById('release-amount-display').textContent = max.toLocaleString() + ' FCFA';
+                return;
+            }
+            if (num < 500) {
+                document.getElementById('release-amount-input').value = 500;
+                document.getElementById('release-amount-range').value = 500;
+                document.getElementById('release-amount-display').textContent = '500 FCFA';
+                return;
+            }
+            document.getElementById('release-amount-range').value = num;
+            document.getElementById('release-amount-display').textContent = num.toLocaleString() + ' FCFA';
+        }
+
+        async function submitReleaseFunds() {
+            const modal = document.getElementById('release-funds-modal');
+            const contractId = modal?.dataset.contractId;
+            const amount = parseInt(document.getElementById('release-amount-input').value);
+            const btn = document.getElementById('btn-submit-release');
+            const originalText = btn.innerHTML;
+
+            if (!contractId || !amount || amount < 500) {
+                ChatManager.showToast("Montant invalide (minimum 500 FCFA).", 3000);
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Déblocage...';
+
+            try {
+                const response = await fetch(`${AuthManager.apiUrl}/contracts/${contractId}/release-partial`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${AuthManager.getCurrentUser()?.token}`,
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ montant: amount })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    ChatManager.showToast(`✅ ${data.message}`, 3500);
+                    closeReleaseFundsModal();
+                    renderClientBookings();
+                } else {
+                    ChatManager.showToast(`❌ ${data.message}`, 3500);
+                }
+            } catch (error) {
+                ChatManager.showToast("Erreur réseau.", 3500);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
+        }
+
+        async function processValidation() {
             const code = document.getElementById('validation-code').value;
-            // Mock validation: any 4 digits code will work except 0000
-            if (code.length === 4 && code !== '0000') {
+            if (code.length === 4) {
                 if (currentValidatingBookingId) {
-                    window.bookingManager.updateBookingStatus(currentValidatingBookingId, 'completed');
-                    
-                    const modalContent = document.getElementById('validation-modal-content');
-                    modalContent.innerHTML = `
-                        <div class="text-center py-6">
-                            <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                                <i class="fa-solid fa-check-double text-4xl text-green-500"></i>
-                            </div>
-                            <h3 class="text-2xl font-bold font-poppins text-gray-900 mb-2">Prestation Validée !</h3>
-                            <p class="text-gray-600 mb-4">Le paiement été débloqué via FedaPay vers le portefeuille de l'artisan.</p>
-                            <p class="text-sm font-bold text-gray-800 mb-8 bg-gray-50 p-2 rounded border border-gray-100">Payout FedaPay en cours <i class="fa-solid fa-spinner fa-spin text-green-500 ml-2"></i></p>
-                            <button type="button" onclick="hideValidationModal(); setTimeout(openReviewModal, 300);" class="btn-primary inline-block w-full">Continuer vers l'évaluation</button>
-                        </div>
-                    `;
+                    // APPEL API RÉEL
+                    try {
+                        const response = await fetch(`${AuthManager.apiUrl}/contracts/${currentValidatingBookingId}/complete`, {
+                            method: 'POST',
+                            headers: {
+                                'Authorization': `Bearer ${AuthManager.getCurrentUser()?.token}`,
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify({ validation_code: code })
+                        });
+                        const data = await response.json();
+
+                        if (data.success) {
+                            const modalContent = document.getElementById('validation-modal-content');
+                            modalContent.innerHTML = `
+                                <div class="text-center py-6">
+                                    <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                                        <i class="fa-solid fa-check-double text-4xl text-green-500"></i>
+                                    </div>
+                                    <h3 class="text-2xl font-bold font-poppins text-gray-900 mb-2">Prestation Validée !</h3>
+                                    <p class="text-gray-600 mb-8">Le paiement été débloqué via FedaPay vers le portefeuille de l'artisan.</p>
+                                    <button type="button" onclick="hideValidationModal(); renderClientBookings(); setTimeout(() => openReviewModal(${data.reservation_id}), 300);" class="btn-primary inline-block w-full">Continuer vers l'évaluation</button>
+                                </div>
+                            `;
+                        } else {
+                            const apiErr = "Erreur API : " + data.message;
+                            if (window.ChatManager) ChatManager.showToast(apiErr, 4000); else alert(apiErr);
+                        }
+                    } catch (error) {
+                        console.error(error);
+                        if (window.ChatManager) ChatManager.showToast("Erreur lors de la validation finale.", 4000); else alert("Erreur lors de la validation finale.");
+                    }
                 }
             } else {
                 document.getElementById('validation-error').classList.remove('hidden');
             }
         }
 
-        function openReviewModal() {
+        let currentReviewRating = 0;
+        let currentReviewReservationId = null;
+
+        function openReviewModal(reservationId) {
+            currentReviewReservationId = reservationId;
+            currentReviewRating = 0;
+            document.getElementById('review-comment').value = '';
+
+            // Reset stars
+            document.querySelectorAll('.star-item').forEach(s => {
+                s.classList.remove('text-yellow-500');
+                s.classList.add('text-gray-300');
+            });
+
             const modal = document.getElementById('review-modal');
             const modalContent = document.getElementById('review-modal-content');
-            
+
             modal.classList.remove('hidden');
             setTimeout(() => {
                 modal.classList.remove('opacity-0');
@@ -738,7 +1503,7 @@
         function hideReviewModal() {
             const modal = document.getElementById('review-modal');
             const modalContent = document.getElementById('review-modal-content');
-            
+
             modal.classList.add('opacity-0');
             modalContent.classList.add('scale-95');
             setTimeout(() => {
@@ -747,121 +1512,523 @@
             }, 300);
         }
 
-        function submitReview() {
-            const modalContent = document.getElementById('review-modal-content');
-            modalContent.innerHTML = `
-                <div class="text-center py-6">
-                    <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                        <i class="fa-solid fa-star text-4xl text-green-500"></i>
-                    </div>
-                    <h3 class="text-2xl font-bold font-poppins text-gray-900 mb-2">Merci pour votre avis !</h3>
-                    <p class="text-gray-600 mb-8">Votre retour aide la communauté ArtisanConnect à faire les bons choix.</p>
-                    <button type="button" onclick="hideReviewModal()" class="btn-primary inline-block w-full">Fermer</button>
-                </div>
-            `;
+        async function submitReview() {
+            if (currentReviewRating === 0) {
+                if (window.ChatManager) ChatManager.showToast("Veuillez sélectionner une note.", 3000);
+                return;
+            }
+
+            const comment = document.getElementById('review-comment').value;
+            const btn = document.querySelector('#review-modal-content button');
+            const originalText = btn.innerHTML;
+
+            try {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Publication...';
+
+                const response = await fetch(`${AuthManager.apiUrl}/reviews`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${AuthManager.getCurrentUser()?.token}`,
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        reservation_id: currentReviewReservationId,
+                        note: currentReviewRating,
+                        commentaire: comment
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    const modalContent = document.getElementById('review-modal-content');
+                    modalContent.innerHTML = `
+                        <div class="text-center py-6">
+                            <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                                <i class="fa-solid fa-star text-4xl text-green-500"></i>
+                            </div>
+                            <h3 class="text-2xl font-bold font-poppins text-gray-900 mb-2">Merci pour votre avis !</h3>
+                            <p class="text-gray-600 mb-8">Votre retour aide la communauté ArtisanConnect à faire les bons choix.</p>
+                            <button type="button" onclick="hideReviewModal()" class="btn-primary inline-block w-full">Fermer</button>
+                        </div>
+                    `;
+                } else {
+                    const err = "Erreur : " + data.message;
+                    if (window.ChatManager) ChatManager.showToast(err, 4000); else alert(err);
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                }
+            } catch (e) {
+                console.error(e);
+                if (window.ChatManager) ChatManager.showToast("Erreur réseau lors de l'envoi.", 4000); else alert("Erreur réseau lors de l'envoi.");
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
         }
 
-        function openDisputeModal() {
-            alert("Ouverture d'un ticket de litige. Les fonds resteront bloqués jusqu'à la résolution par l'équipe ArtisanConnect.");
+        let currentDisputeContractId = null;
+
+        function openDisputeModal(contractId) {
+            const id = contractId || currentValidatingBookingId;
+            if (!id) {
+                if (window.ChatManager) ChatManager.showToast("Aucun contrat sélectionné.", 3000);
+                return;
+            }
+
+            currentDisputeContractId = id;
+            const modal = document.getElementById('client-dispute-modal');
+            const modalContent = document.getElementById('client-dispute-modal-content');
+            if (!modal || !modalContent) return;
+
+            document.getElementById('dispute-category').value = '';
+            document.getElementById('dispute-description').value = '';
+            document.getElementById('dispute-proofs').value = '';
+            document.getElementById('dispute-confirm').checked = false;
+            document.getElementById('dispute-error').classList.add('hidden');
+            updateDisputeCounter();
+
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modalContent.classList.remove('scale-95');
+            }, 10);
+        }
+
+        function hideDisputeModal() {
+            const modal = document.getElementById('client-dispute-modal');
+            const modalContent = document.getElementById('client-dispute-modal-content');
+            if (!modal || !modalContent) return;
+
+            modal.classList.add('opacity-0');
+            modalContent.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        function updateDisputeCounter() {
+            const description = document.getElementById('dispute-description');
+            const counter = document.getElementById('dispute-counter');
+            if (!description || !counter) return;
+            counter.textContent = `${description.value.length}/500`;
+        }
+
+        function showDisputeError(message) {
+            const error = document.getElementById('dispute-error');
+            if (!error) return;
+            error.textContent = message;
+            error.classList.remove('hidden');
+        }
+
+        async function submitDispute() {
+            const id = currentDisputeContractId || currentValidatingBookingId;
+            const category = document.getElementById('dispute-category')?.value || '';
+            const description = document.getElementById('dispute-description')?.value.trim() || '';
+            const proofFiles = Array.from(document.getElementById('dispute-proofs')?.files || []);
+            const confirmed = document.getElementById('dispute-confirm')?.checked;
+            const btn = document.getElementById('btn-submit-dispute');
+            const originalText = btn?.innerHTML || '';
+
+            document.getElementById('dispute-error')?.classList.add('hidden');
+
+            if (!id) {
+                showDisputeError("Aucun contrat sélectionné.");
+                return;
+            }
+
+            if (!category) {
+                showDisputeError("Veuillez choisir le type de problème.");
+                return;
+            }
+
+            if (description.length < 20) {
+                showDisputeError("La description doit contenir au moins 20 caractères.");
+                return;
+            }
+
+            if (!confirmed) {
+                showDisputeError("Veuillez confirmer l'exactitude du signalement.");
+                return;
+            }
+
+            if (proofFiles.length > 3) {
+                showDisputeError("Vous pouvez joindre au maximum 3 fichiers.");
+                return;
+            }
+
+            const motif = `[${category}] ${description}`;
+            const formData = new FormData();
+            formData.append('motif', motif);
+            proofFiles.forEach(file => formData.append('preuves[]', file));
+
+            try {
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>Envoi...';
+                }
+
+                const response = await fetch(`${AuthManager.apiUrl}/contracts/${id}/dispute`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${AuthManager.getCurrentUser()?.token}`,
+                        'Accept': 'application/json'
+                    },
+                    body: formData
+                });
+                const data = await response.json();
+                if (data.success) {
+                    if (window.ChatManager) ChatManager.showToast(data.message, 5000); else alert(data.message);
+                    hideDisputeModal();
+                    renderClientBookings();
+                } else {
+                    showDisputeError(data.message || "Impossible d'ouvrir le litige pour le moment.");
+                }
+            } catch (e) {
+                console.error(e);
+                showDisputeError("Erreur réseau lors du signalement.");
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                }
+            }
+        }
+
+        // Fonction globale pour le dropdown notifications (appelée depuis onclick HTML)
+        function toggleNotificationsDropdown(event) {
+            if (window.ChatManager) ChatManager.toggleNotificationsDropdown(event);
         }
 
         // Sidebar Toggle for Mobile
-        document.addEventListener('DOMContentLoaded', () => {
-            if (!AuthManager.checkPageAccess()) return;
-            loadDashboard();
+        document.addEventListener('DOMContentLoaded', async () => {
+            // 1. Check Access First
+            if (!AuthManager.isAuthenticated()) {
+                if (!AuthManager.checkPageAccess()) return;
+            }
+
+            const user = AuthManager.getCurrentUser();
+            if (user) {
+                currentUserName = user.name;
+                refreshProfileUI(user);
+                AuthManager.setActiveMode('client');
+                setupRoleSwitchUI(user);
+            }
+
             const sidebar = document.getElementById('sidebar');
             const overlay = document.getElementById('sidebar-overlay');
             const openBtn = document.getElementById('open-sidebar-btn');
+
+            // --- Star Rating Logic ---
+            document.querySelectorAll('.star-item').forEach(star => {
+                star.addEventListener('click', function () {
+                    currentReviewRating = parseInt(this.getAttribute('data-value'));
+                    // Update UI
+                    document.querySelectorAll('.star-item').forEach(s => {
+                        if (parseInt(s.getAttribute('data-value')) <= currentReviewRating) {
+                            s.classList.remove('text-gray-300');
+                            s.classList.add('text-yellow-500');
+                        } else {
+                            s.classList.remove('text-yellow-500');
+                            s.classList.add('text-gray-300');
+                        }
+                    });
+                });
+            });
             const closeBtn = document.getElementById('close-sidebar-btn');
 
             function toggleSidebar() {
-                if(!sidebar || !overlay) return;
+                if (!sidebar) return;
                 const isClosed = sidebar.classList.contains('-translate-x-full');
-                if(isClosed) {
+                if (isClosed) {
                     sidebar.classList.remove('-translate-x-full');
-                    overlay.classList.remove('hidden');
+                    if (overlay) overlay.classList.remove('hidden');
                 } else {
                     sidebar.classList.add('-translate-x-full');
-                    overlay.classList.add('hidden');
+                    if (overlay) overlay.classList.add('hidden');
                 }
             }
 
-            if(openBtn) openBtn.addEventListener('click', toggleSidebar);
-            if(closeBtn) closeBtn.addEventListener('click', toggleSidebar);
-            if(overlay) overlay.addEventListener('click', toggleSidebar);
+            if (openBtn) openBtn.addEventListener('click', toggleSidebar);
+            if (closeBtn) closeBtn.addEventListener('click', toggleSidebar);
+            if (overlay) overlay.addEventListener('click', toggleSidebar);
+
+            if (window.ChatManager) {
+                ChatManager.startUnreadPolling();
+                ChatManager.setupNotificationsCloseOnOutsideClick();
+                ChatManager.updateUnreadCount();
+            }
+
+            // Init data display
+            if (typeof renderClientBookings === 'function') renderClientBookings();
+            if (typeof renderFavorites === 'function') renderFavorites();
         });
-        function sendMessage() {
-            const input = document.getElementById('chat-input');
-            const message = input.value.trim();
-            const container = document.getElementById('chat-messages-container');
-            const activeName = document.getElementById('chat-with-name').textContent.replace('Discussion avec ', '');
 
-            if (message) {
-                // Ajouter le message du client (à droite)
-                const messageDiv = document.createElement('div');
-                messageDiv.className = 'flex justify-end animate-fade-in';
-                messageDiv.innerHTML = `
-                    <div class="bg-primary text-white p-3 rounded-2xl rounded-tr-none max-w-[80%] text-sm shadow-sm">
-                        ${message}
-                    </div>
-                `;
-                container.appendChild(messageDiv);
-                
-                // Vider l'input
-                input.value = '';
-                
-                // Scroller vers le bas
-                container.scrollTop = container.scrollHeight;
+        /**
+         * Crée une réservation et ouvre une conversation de chat avec un artisan
+         */
+        async function startConversationWithArtisan(artisanId, artisanName) {
+            const user = AuthManager.getCurrentUser();
+            if (!user || !user.token) {
+                AuthManager.showAuthModal && AuthManager.showAuthModal();
+                return;
+            }
 
-                // Petite réponse automatique de l'artisan (Simulation)
-                setTimeout(() => {
-                    const replyDiv = document.createElement('div');
-                    replyDiv.className = 'flex justify-start animate-fade-in';
-                    replyDiv.innerHTML = `
-                        <div class="bg-white border border-gray-100 p-3 rounded-2xl rounded-tl-none max-w-[80%] text-sm shadow-sm italic text-gray-500">
-                            ${activeName} est en train d'écrire...
-                        </div>
-                    `;
-                    container.appendChild(replyDiv);
-                    container.scrollTop = container.scrollHeight;
+            try {
+                const payload = {
+                    artisan_id: artisanId,
+                    problem_description: 'Conversation via chat',
+                    address_city: user.city || user.address_city || 'Non renseigné'
+                };
 
-                    setTimeout(() => {
-                        replyDiv.innerHTML = `
-                            <div class="bg-white border border-gray-100 p-3 rounded-2xl rounded-tl-none max-w-[80%] text-sm shadow-sm">
-                                C'est bien reçu ! On fait comme ça. 👍
+                const resp = await fetch(`${AuthManager.apiUrl}/reservations`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'Authorization': `Bearer ${user.token}`
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                let reservation = null;
+
+                if (!resp.ok) {
+                    const err = await resp.json().catch(() => null);
+                    console.error('Erreur création réservation:', err, 'status=', resp.status);
+
+                    // If validation error about artisan_id, try to resolve artisan by name
+                    if (resp.status === 422 && err && err.errors && err.errors.artisan_id) {
+                        try {
+                            const searchResp = await fetch(`${AuthManager.apiUrl}/artisans?q=${encodeURIComponent(artisanName)}`);
+                            if (searchResp.ok) {
+                                const list = await searchResp.json();
+                                if (Array.isArray(list) && list.length > 0) {
+                                    const found = list[0];
+                                    const retryPayload = Object.assign({}, payload, { artisan_id: found.id });
+                                    const retryResp = await fetch(`${AuthManager.apiUrl}/reservations`, {
+                                        method: 'POST',
+                                        headers: {
+                                            'Content-Type': 'application/json',
+                                            'Accept': 'application/json',
+                                            'Authorization': `Bearer ${user.token}`
+                                        },
+                                        body: JSON.stringify(retryPayload)
+                                    });
+
+                                    if (retryResp.ok) {
+                                        const retryData = await retryResp.json();
+                                        reservation = retryData.reservation || retryData;
+                                    } else {
+                                        const retryErr = await retryResp.json().catch(() => null);
+                                        console.error('Retry failed', retryResp.status, retryErr);
+                                        showToast((retryErr && retryErr.message) || 'Échec création conversation.', 4000);
+                                        return;
+                                    }
+                                } else {
+                                    showToast('Artisan introuvable via recherche.', 4000);
+                                    return;
+                                }
+                            }
+                        } catch (se) {
+                            console.error('Search artisan error', se);
+                            showToast('Erreur lors de la recherche de l\'artisan.', 4000);
+                            return;
+                        }
+                    }
+
+                    showToast((err && (err.message || JSON.stringify(err))) || 'Impossible de démarrer la conversation.', 4000);
+                    return;
+                }
+
+                const data = await resp.json();
+                if (!reservation) reservation = data.reservation || data;
+
+                // Set current reservation and open messages
+                if (window.ChatManager) {
+                    ChatManager.currentReservationId = reservation.id;
+                }
+
+                const nameEl = document.getElementById('chat-with-name');
+                if (nameEl) nameEl.textContent = 'Discussion avec ' + artisanName;
+
+                const targetLink = document.querySelector('a[onclick*="messages"]');
+
+                // Ouvrir la section messages SANS recharger la liste (pour garder la nouvelle conversation)
+                document.querySelectorAll('.dashboard-section').forEach(s => s.classList.add('hidden'));
+                document.getElementById('section-messages').classList.remove('hidden');
+                document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+                if (targetLink) targetLink.classList.add('active');
+                document.querySelector('header h1').textContent = 'Messages';
+                window.location.hash = 'messages';
+
+                const messagesContainer = document.getElementById('messages-container');
+                if (messagesContainer) messagesContainer.innerHTML = '<div class="text-center text-gray-400 py-6"><i class="fa-solid fa-spinner fa-spin mr-2"></i> Création de la conversation...</div>';
+
+                if (window.ChatManager && ChatManager.fetchMessages) {
+                    await ChatManager.fetchMessages();
+                }
+
+                // Insert new conversation into the conversations list
+                const convList = document.getElementById('conversations-list');
+                if (convList) {
+                    // Vider la liste et mettre la nouvelle conversation en premier
+                    convList.innerHTML = '';
+                    const convHtml = `
+                    <div class="p-4 hover:bg-blue-50 cursor-pointer transition-smooth border-l-4 border-primary bg-blue-50/30" onclick="selectConversation('${artisanName}', this)" data-reservation-id="${reservation.id}">
+                        <div class="flex items-center">
+                            <div class="w-10 h-10 rounded-full bg-gray-200 mr-3 overflow-hidden">
+                                <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(artisanName)}&background=E5E7EB&color=111827&size=40" class="w-full h-full object-cover">
                             </div>
-                        `;
-                        container.scrollTop = container.scrollHeight;
-                    }, 2000);
-                }, 1000);
+                            <div class="flex-1 overflow-hidden">
+                                <div class="flex justify-between items-center">
+                                    <h4 class="font-bold text-sm text-gray-900 truncate">${artisanName}</h4>
+                                    <span class="text-[10px] text-gray-400">Maintenant</span>
+                                </div>
+                                <p class="text-xs text-gray-400 truncate">Nouvelle conversation</p>
+                            </div>
+                        </div>
+                    </div>
+                    `;
+                    convList.insertAdjacentHTML('afterbegin', convHtml);
+                }
+
+                showToast('Conversation créée — vous pouvez envoyer un message.');
+
+            } catch (e) {
+                console.error('startConversationWithArtisan error', e);
+                alert('Erreur réseau lors de la création de la conversation.');
             }
         }
 
-        function selectConversation(name, element) {
-            // Update UI Sidebar Messages
+        /**
+         * Affiche un toast de notification
+         */
+        function showToast(message, timeout = 3000) {
+            const t = document.getElementById('app-toast');
+            if (!t) return;
+            t.textContent = message;
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.remove('opacity-0'), 10);
+            setTimeout(() => {
+                t.classList.add('opacity-0');
+                setTimeout(() => t.classList.add('hidden'), 250);
+            }, timeout);
+        }
+
+        // Wrapper to integrate static UI clicks with ChatManager
+        async function selectConversation(name, element) {
+            // Sidebar UI state
             document.querySelectorAll('#conversations-list > div').forEach(div => {
                 div.classList.remove('bg-blue-50/30', 'border-primary');
                 div.classList.add('border-transparent');
             });
-            element.classList.add('bg-blue-50/30', 'border-primary');
-            element.classList.remove('border-transparent');
+            if (element) {
+                element.classList.add('bg-blue-50/30', 'border-primary');
+                element.classList.remove('border-transparent');
+            }
 
-            // Update Chat Header
-            document.getElementById('chat-with-name').textContent = 'Discussion avec ' + name;
+            // Update header
+            const header = document.getElementById('chat-with-name');
+            if (header) header.textContent = 'Discussion avec ' + name;
 
-            // Clear messages and add default (demo)
+            // Clear messages placeholder
             const container = document.getElementById('chat-messages-container');
-            container.innerHTML = `
-                <div class="text-center my-4">
-                    <span class="text-[10px] bg-gray-100 text-gray-500 px-2 py-1 rounded">Conversation ouverte</span>
-                </div>
-                <div class="flex justify-start animate-fade-in">
-                    <div class="bg-white border border-gray-100 p-3 rounded-2xl rounded-tl-none max-w-[80%] text-sm shadow-sm">
-                        Bonjour ! Je suis ${name}, ravi de vous aider.
-                    </div>
-                </div>
-            `;
+            if (container) container.innerHTML = '<div class="text-center my-4 text-xs text-gray-400">Chargement des messages...</div>';
+
+            const reservationId = element && element.dataset ? element.dataset.reservationId : null;
+            if (reservationId && window.ChatManager) {
+                ChatManager.currentReservationId = reservationId;
+                if (ChatManager.fetchMessages) {
+                    try {
+                        await ChatManager.fetchMessages();
+                    } catch (e) {
+                        console.error('fetchMessages error', e);
+                        showToast('Erreur chargement messages.', 3000);
+                    }
+                }
+                return;
+            }
+
+            // Fallback: if ChatManager has a selectConversation implementation, call it
+            if (window.ChatManager && ChatManager.selectConversation) {
+                try { ChatManager.selectConversation(reservationId, name, element); } catch (e) { console.warn(e); }
+            }
         }
     </script>
+
+    <!-- Toast Notification -->
+    <div id="app-toast"
+        class="fixed bottom-10 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-6 py-3 rounded-full shadow-2xl z-[200] transition-opacity duration-300 opacity-0 hidden">
+        Notification
+    </div>
+
+    <!-- Modal Déblocage Fonds (Release Funds) -->
+    <div id="release-funds-modal"
+        class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
+        <div
+            class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden transform scale-95 transition-transform duration-300 mx-4">
+            <div class="bg-gradient-to-r from-primary to-primary-dark p-6 text-white">
+                <div class="flex items-center gap-3 mb-1">
+                    <div class="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
+                        <i class="fa-solid fa-hand-holding-dollar text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold font-outfit">Débloquer des fonds</h3>
+                        <p class="text-white/70 text-xs">Pour <strong id="release-artisan-name">l'artisan</strong></p>
+                    </div>
+                </div>
+                <button onclick="closeReleaseFundsModal()"
+                    class="absolute top-4 right-4 text-white/60 hover:text-white transition-colors">&times;</button>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <div class="text-center">
+                    <p class="text-4xl font-bold text-gray-900 font-outfit" id="release-amount-display">0 FCFA</p>
+                    <p class="text-xs text-gray-400 mt-1">Montant à débloquer</p>
+                </div>
+
+                <div>
+                    <input type="range" id="release-amount-range" min="500" max="50000" step="500" value="5000"
+                        oninput="updateReleaseAmount(this.value)"
+                        class="w-full h-2 bg-blue-100 rounded-lg appearance-none cursor-pointer accent-primary">
+                    <div class="flex justify-between text-xs text-gray-400 mt-1">
+                        <span>500 FCFA</span>
+                        <span id="release-max-hint">Max : 50 000 FCFA</span>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">Ou saisissez le montant</label>
+                    <input type="number" id="release-amount-input" min="500" max="50000" value="5000" step="500"
+                        oninput="updateReleaseFromInput(this.value)"
+                        class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all text-center text-lg font-bold">
+                </div>
+
+                <div class="bg-blue-50 rounded-xl p-3 border border-blue-100">
+                    <p class="text-xs text-blue-700">
+                        <i class="fa-solid fa-info-circle mr-1"></i>
+                        Le montant sera débloqué immédiatement dans le portefeuille de l'artisan.
+                        La commission ArtisanConnect (15%) sera prélevée sur le solde final.
+                    </p>
+                </div>
+
+                <div class="flex gap-3 pt-2">
+                    <button onclick="closeReleaseFundsModal()"
+                        class="flex-1 px-4 py-3 border border-gray-200 text-gray-600 font-bold rounded-xl hover:bg-gray-50 transition-all text-sm">
+                        Annuler
+                    </button>
+                    <button id="btn-submit-release" onclick="submitReleaseFunds()"
+                        class="flex-[2] bg-primary text-white font-bold py-3 rounded-xl hover:bg-primary-dark transition-all shadow-md shadow-primary/20 text-sm flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-check-circle"></i> Débloquer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/footer.js?v=20260510-footer-fix"></script>
 </body>
+
 </html>

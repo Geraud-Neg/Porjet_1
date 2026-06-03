@@ -1,491 +1,1658 @@
 <!DOCTYPE html>
 <html lang="fr">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Éditer mon profil - ArtisanConnect</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <title>Compléter mon profil - ArtisanConnect</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Sora:wght@600;700;800&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="js/tailwind-config.js"></script>
-    <script src="js/auth-v2.js?v=3"></script>
-    <style type="text/tailwindcss">
-        html { scroll-behavior: smooth; }
-        body { background-color: theme('colors.background'); }
-        .transition-smooth { transition: all 0.3s ease-in-out; }
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: theme('colors.gray.300'); border-radius: 10px; }
-        ::-webkit-scrollbar-thumb:hover { background: theme('colors.primary.DEFAULT'); }
-        .input-field { @apply w-full px-4 py-3 rounded-card border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-smooth; }
-        .btn-primary { @apply bg-primary hover:bg-primary-dark text-white font-medium py-3 px-6 rounded-btn transition-smooth transform hover:-translate-y-1 shadow-card hover:shadow-hover; }
-        .btn-secondary { @apply bg-secondary hover:bg-secondary-dark text-white font-medium py-3 px-6 rounded-btn transition-smooth transform hover:-translate-y-1 shadow-card hover:shadow-hover; }
-        .btn-outline { @apply border-2 border-primary text-primary hover:bg-primary hover:text-white font-medium py-3 px-6 rounded-btn transition-smooth; }
-        .nav-item.active { @apply bg-primary text-white; }
-        .nav-item { @apply flex items-center px-4 py-3 rounded-lg text-gray-600 hover:bg-gray-100 transition-smooth font-medium; }
-    </style>
-</head>
-<body class="font-sans text-text antialiased bg-gray-50 h-screen flex overflow-hidden">
-
-    <!-- Sidebar Overlay -->
-    <div class="fixed inset-0 bg-black bg-opacity-50 z-20 hidden md:hidden" id="sidebar-overlay"></div>
-
-    <!-- Sidebar -->
-    <aside id="sidebar" class="w-64 bg-white border-r border-gray-200 flex flex-col flex-shrink-0 fixed inset-y-0 left-0 z-30 transform -translate-x-full transition-transform duration-300 md:relative md:translate-x-0">
-        <div class="h-20 flex items-center justify-between px-6 border-b border-gray-200">
-            <a href="index.html" class="text-primary text-xl font-bold font-poppins"><i class="fa-solid fa-hammer mr-2 text-secondary"></i>ArtisanConnect</a>
-            <button class="md:hidden text-gray-500 hover:text-red-500" id="close-sidebar-btn">
-                <i class="fa-solid fa-times text-xl"></i>
-            </button>
-        </div>
-        
-        <div class="p-4 flex-1 overflow-y-auto space-y-2">
-            <a href="dashboard-artisan.html" class="nav-item">
-                <i class="fa-solid fa-shapes w-6 text-center mr-2"></i> Tableau de bord
-            </a>
-            <a href="#" class="nav-item">
-                <i class="fa-regular fa-calendar-check w-6 text-center mr-2"></i> Réservations
-            </a>
-            <a href="#" class="nav-item">
-                <i class="fa-solid fa-wallet w-6 text-center mr-2"></i> Portefeuille
-            </a>
-            
-            <hr class="border-gray-200 my-4">
-            <h4 class="text-xs font-bold text-gray-400 uppercase tracking-wider px-4 mb-2">Paramètres</h4>
-            
-            <a href="#" class="nav-item active">
-                <i class="fa-regular fa-user w-6 text-center mr-2"></i> Mon Profil
-            </a>
-            <a href="profile-artisan.html" class="nav-item">
-                <i class="fa-solid fa-eye w-6 text-center mr-2"></i> Voir profil public
-            </a>
-        </div>
-    </aside>
-
-    <!-- Main Content wrapper -->
-    <div class="flex-1 flex flex-col h-screen overflow-hidden">
-        
-        <!-- Top Navbar -->
-        <header class="h-20 bg-white border-b border-gray-200 flex items-center justify-between px-4 sm:px-6 z-10 w-full">
-            <div class="flex items-center">
-                <button class="md:hidden text-gray-500 focus:outline-none mr-4" id="open-sidebar-btn">
-                    <i class="fa-solid fa-bars text-xl"></i>
-                </button>
-                <h2 class="text-xl font-bold text-gray-900 font-poppins">Gérer mon profil</h2>
-            </div>
-            <div class="flex items-center space-x-3 cursor-pointer pl-4" id="header-user-info">
-                <img src="https://ui-avatars.com/api/?name=Artisan&background=random" id="header-avatar" alt="Avatar" class="w-10 h-10 rounded-full object-cover border border-gray-200 p-0.5">
-            </div>
-        </header>
-
-        <!-- Page Content -->
-        <main class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50 p-4 sm:p-6 lg:p-8">
-            <div class="max-w-4xl mx-auto space-y-8 pb-10">
-                
-                <!-- 1. Informations Générales -->
-                <section class="bg-white rounded-card shadow-sm border border-gray-100 p-6">
-                    <h3 class="text-lg font-bold text-gray-900 mb-6 font-poppins flex items-center">
-                        <span class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center mr-3 text-sm">1</span>
-                        Informations Générales
-                    </h3>
-                    
-                    <div class="flex flex-col sm:flex-row gap-8 mb-6">
-                        <!-- Photo Upload -->
-                        <div class="shrink-0 flex flex-col items-center">
-                            <div class="w-32 h-32 rounded-full border-2 border-dashed border-gray-300 flex flex-col items-center justify-center text-gray-400 bg-gray-50 hover:bg-gray-100 cursor-pointer overflow-hidden relative group">
-                                <img id="profile-avatar-preview" src="https://ui-avatars.com/api/?name=Artisan&background=random" alt="Avatar" class="w-full h-full object-cover">
-                                <label for="avatar-upload" class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-smooth cursor-pointer">
-                                    <i class="fa-solid fa-camera text-white text-2xl"></i>
-                                    <input type="file" id="avatar-upload" class="hidden" accept="image/*">
-                                </label>
-                            </div>
-                            <span class="text-xs font-medium text-gray-500 mt-2">Changer la photo</span>
-                        </div>
-                        
-                        <!-- Details -->
-                        <div class="flex-1 space-y-4">
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label class="block text-sm font-medium text-gray-700 mb-1">Nom d'affichage</label>
-                                    <input type="text" id="profile-name" class="input-field py-2" value="">
-                                </div>
-                                <div>
-                                    <label class="block text-sm font-medium text-gray-700 mb-1">Catégorie de métier</label>
-                                    <select class="input-field py-2 bg-white">
-                                        <option selected>Plomberie</option>
-                                        <option>Électricité</option>
-                                        <option>Menuiserie</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Titre professionnel</label>
-                                <input type="text" id="profile-job" class="input-field py-2" value="" placeholder="Ex: Plombier Chauffagiste">
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Description (À propos)</label>
-                                <textarea id="profile-about" class="input-field" rows="4" placeholder="Décrivez votre expérience..."></textarea>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- 2. Zone géographique -->
-                <section class="bg-white rounded-card shadow-sm border border-gray-100 p-6">
-                    <h3 class="text-lg font-bold text-gray-900 mb-6 font-poppins flex items-center">
-                        <span class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center mr-3 text-sm">2</span>
-                        Zone d'intervention
-                    </h3>
-                    
-                    <div class="space-y-4">
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">Quartiers / Villes couverts</label>
-                            <div class="flex gap-2 mb-3">
-                                <input type="text" id="profile-location" class="input-field py-2 flex-1" placeholder="Ex: Abomey-Calavi">
-                                <button class="btn-secondary py-2 px-4 shadow-none">Ajouter</button>
-                            </div>
-                            
-                            <!-- Badges -->
-                            <div class="flex flex-wrap gap-2">
-                                <span class="bg-gray-100 px-3 py-1 rounded-full text-sm flex items-center">Cotonou <button class="ml-2 text-gray-400 hover:text-red-500"><i class="fa-solid fa-times"></i></button></span>
-                                <span class="bg-gray-100 px-3 py-1 rounded-full text-sm flex items-center">Calavi <button class="ml-2 text-gray-400 hover:text-red-500"><i class="fa-solid fa-times"></i></button></span>
-                                <span class="bg-gray-100 px-3 py-1 rounded-full text-sm flex items-center">Porto-Novo <button class="ml-2 text-gray-400 hover:text-red-500"><i class="fa-solid fa-times"></i></button></span>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- 3. Portfolio -->
-                <section class="bg-white rounded-card shadow-sm border border-gray-100 p-6">
-                    <h3 class="text-lg font-bold text-gray-900 mb-6 font-poppins flex items-center">
-                        <span class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center mr-3 text-sm">3</span>
-                        Portfolio de réalisations
-                    </h3>
-                    
-                    <!-- Upload Box -->
-                    <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 flex flex-col items-center justify-center bg-gray-50 hover:bg-gray-100 transition-smooth cursor-pointer text-center mb-6">
-                        <i class="fa-solid fa-image text-3xl text-gray-400 mb-2"></i>
-                        <p class="text-sm font-medium text-gray-700">Cliquez ou glissez une nouvelle image ici</p>
-                    </div>
-
-                    <!-- Items List -->
-                    <div class="space-y-4">
-                        <div class="flex gap-4 p-4 border border-gray-100 rounded-lg">
-                            <img src="https://images.unsplash.com/photo-1584622650111-993a426fbf0a?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" class="w-24 h-24 object-cover rounded shadow-sm">
-                            <div class="flex-1">
-                                <input type="text" class="w-full text-sm font-bold border-b border-gray-200 focus:outline-none focus:border-primary mb-2 pb-1" value="Rénovation salle de bain">
-                                <textarea class="w-full text-sm text-gray-500 border border-gray-200 rounded p-2 focus:outline-none focus:border-primary" rows="2">Pose de faïence et installation d'une vasque moderne avec robinetterie encastrée.</textarea>
-                            </div>
-                            <button class="text-red-500 hover:bg-red-50 p-2 rounded self-start"><i class="fa-solid fa-trash"></i></button>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- 4. Gestion des tarifs -->
-                <section class="bg-white rounded-card shadow-sm border border-gray-100 p-6">
-                    <h3 class="text-lg font-bold text-gray-900 mb-6 font-poppins flex items-center">
-                        <span class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center mr-3 text-sm">4</span>
-                        Gestion des tarifs
-                    </h3>
-                    
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        <div>
-                            <h4 class="font-bold text-sm text-gray-700 mb-4">Mode de facturation favori</h4>
-                            <div class="space-y-3">
-                                <label class="flex items-center p-3 border border-primary bg-blue-50 rounded-lg cursor-pointer">
-                                    <input type="radio" name="tarification" checked class="text-primary focus:ring-primary">
-                                    <span class="ml-3 font-medium text-primary">Tarif horaire (20 000 FCFA/h)</span>
-                                </label>
-                                <label class="flex items-center p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50">
-                                    <input type="radio" name="tarification" class="text-primary focus:ring-primary">
-                                    <span class="ml-3 font-medium text-gray-700">Prix fixe par prestation</span>
-                                </label>
-                                <label class="flex items-center p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50">
-                                    <input type="radio" name="tarification" class="text-primary focus:ring-primary">
-                                    <span class="ml-3 font-medium text-gray-700">Devis sur demande uniquement</span>
-                                </label>
-                            </div>
-                        </div>
-
-                        <div>
-                            <h4 class="font-bold text-sm text-gray-700 mb-4">Mes services spécifiques</h4>
-                            <div class="space-y-3" id="services-container">
-                                <!-- Les services seront générés ici -->
-                            </div>
-                            <button type="button" onclick="addServiceRow()" class="text-sm font-bold text-primary hover:underline mt-4">+ Ajouter un service</button>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- 5. Calendrier / Disponibilités -->
-                <section class="bg-white rounded-card shadow-sm border border-gray-100 p-6">
-                    <h3 class="text-lg font-bold text-gray-900 mb-6 font-poppins flex items-center">
-                        <span class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center mr-3 text-sm">5</span>
-                        Mes disponibilités
-                    </h3>
-                    
-                    <p class="text-sm text-gray-500 mb-4">Définissez vos jours et heures de travail standards. Cela affectera les dates réservables par les clients.</p>
-                    
-                    <div class="space-y-3" id="availabilities-container">
-                        <!-- Les disponibilités seront générées ici -->
-                    </div>
-                    
-                    <button class="mt-6 btn-outline py-2 text-sm"><i class="fa-regular fa-calendar mr-2"></i> Gérer les congés via le Calendrier Actif</button>
-                    
-                </section>
-
-                <!-- 6. Vérification KYC & Badges -->
-                <section id="section-kyc" class="bg-white rounded-card shadow-sm border border-gray-100 p-6">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6">
-                        <h3 class="text-lg font-bold text-gray-900 font-poppins flex items-center">
-                            <span class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center mr-3 text-sm">6</span>
-                            Vérification & Badges
-                        </h3>
-                        <span class="mt-2 sm:mt-0 bg-blue-100 text-blue-700 text-xs font-bold px-3 py-1 rounded-full border border-blue-200 shadow-sm">
-                            <i class="fa-solid fa-medal mr-1"></i> Artisan de Quartier (Niveau 1)
-                        </span>
-                    </div>
-                    
-                    <p class="text-sm text-gray-600 mb-6">Pour obtenir le <strong class="text-secondary">Badge Niveau 2 (Artisan Confirmé)</strong> et booster votre visibilité, soumettez au moins 2 preuves de compétence.</p>
-                    
-                    <div class="space-y-6">
-                        <!-- Evidence Upload -->
-                        <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
-                            <label class="block text-sm font-bold text-gray-900 mb-1">Preuve 1: Photos de chantiers récents</label>
-                            <p class="text-xs text-gray-500 mb-3">Joignez les photos avant/après ou de vous en pleine prestation. MAX 5 photos.</p>
-                            <input type="file" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-primary hover:file:bg-blue-100 cursor-pointer" multiple accept="image/*">
-                        </div>
-
-                        <!-- Evidence Text -->
-                        <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
-                            <label class="block text-sm font-bold text-gray-900 mb-1">Preuve 2: Description détaillée d'une prestation phare</label>
-                            <p class="text-xs text-gray-500 mb-3">Décrivez le besoin client, votre méthode d'intervention et le résultat obtenu.</p>
-                            <textarea class="input-field bg-white" rows="4" placeholder="Ex: Rénovation électrique complète (Haie vive). J'ai diagnostiqué le problème... Le client était satisfait parce que..."></textarea>
-                        </div>
-                        
-                        <button type="button" class="btn-outline w-full sm:w-auto text-sm py-2">
-                            <i class="fa-solid fa-paper-plane mr-2"></i>Soumettre les preuves
-                        </button>
-                    </div>
-                </section>
-
-                <div class="flex justify-end pt-4">
-                    <button id="save-profile-btn" onclick="saveProfile()" class="btn-primary shadow-lg"><i class="fa-solid fa-save mr-2"></i> Sauvegarder les modifications</button>
-                    <span id="save-feedback" class="ml-4 text-sm font-medium hidden items-center text-green-500">
-                        <i class="fa-solid fa-check-circle mr-1"></i> Sauvegardé
-                    </span>
-                </div>
-
-            </div>
-        </main>
-    </div>
-
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            // Sidebar Toggle
-            const sidebar = document.getElementById('sidebar');
-            const overlay = document.getElementById('sidebar-overlay');
-            const openBtn = document.getElementById('open-sidebar-btn');
-            const closeBtn = document.getElementById('close-sidebar-btn');
-
-            function toggleSidebar() {
-                if(!sidebar || !overlay) return;
-                const isClosed = sidebar.classList.contains('-translate-x-full');
-                if(isClosed) {
-                    sidebar.classList.remove('-translate-x-full');
-                    overlay.classList.remove('hidden');
-                } else {
-                    sidebar.classList.add('-translate-x-full');
-                    overlay.classList.add('hidden');
-                }
-            }
-
-            if(openBtn) openBtn.addEventListener('click', toggleSidebar);
-            if(closeBtn) closeBtn.addEventListener('click', toggleSidebar);
-            if(overlay) overlay.addEventListener('click', toggleSidebar);
-
-            // Profile logic
-            loadProfile();
-            
-            // Avatar preview
-            document.getElementById('avatar-upload').addEventListener('change', function(e) {
-                if(e.target.files && e.target.files[0]) {
-                    let reader = new FileReader();
-                    reader.onload = function(evt) {
-                        document.getElementById('profile-avatar-preview').src = evt.target.result;
-                    }
-                    reader.readAsDataURL(e.target.files[0]);
-                }
-            });
-        });
-
-        const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
-
-        async function loadProfile() {
-            const user = AuthManager.getCurrentUser();
-            if (!user) {
-                window.location.href = 'auth.html';
-                return;
-            }
-
-            try {
-                const response = await fetch(`${AuthManager.apiUrl}/profile`, {
-                    headers: AuthManager.getAuthHeaders()
-                });
-                
-                if (response.ok) {
-                    const data = await response.json();
-                    const profile = data.user;
-                    
-                    // Fill inputs
-                    document.getElementById('profile-name').value = profile.name || '';
-                    document.getElementById('profile-job').value = profile.job || '';
-                    document.getElementById('profile-about').value = profile.about || '';
-                    document.getElementById('profile-location').value = profile.location || '';
-                    
-                    if (profile.avatar) {
-                        document.getElementById('profile-avatar-preview').src = 'http://127.0.0.1:8000' + profile.avatar;
-                        document.getElementById('header-avatar').src = 'http://127.0.0.1:8000' + profile.avatar;
-                    } else {
-                        const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.name)}&background=random`;
-                        document.getElementById('profile-avatar-preview').src = avatarUrl;
-                        document.getElementById('header-avatar').src = avatarUrl;
-                    }
-
-                    // Render services
-                    const servicesContainer = document.getElementById('services-container');
-                    servicesContainer.innerHTML = '';
-                    if (profile.services && profile.services.length > 0) {
-                        profile.services.forEach(s => addServiceRow(s.name, s.price));
-                    } else {
-                        addServiceRow();
-                    }
-
-                    // Render availabilities
-                    const availContainer = document.getElementById('availabilities-container');
-                    availContainer.innerHTML = '';
-                    const userAvails = profile.availabilities || [];
-                    
-                    DAYS.forEach(day => {
-                        const av = userAvails.find(a => a.day === day) || { day: day, is_available: false, start_time: '08:00', end_time: '18:00' };
-                        
-                        availContainer.innerHTML += `
-                            <div class="flex items-center gap-4 avail-row">
-                                <label class="flex items-center w-32">
-                                    <input type="checkbox" class="rounded text-primary focus:ring-primary day-cb" value="${day}" ${av.is_available ? 'checked' : ''} onchange="toggleTimeInputs(this)">
-                                    <span class="ml-2 text-sm font-medium">${day}</span>
-                                </label>
-                                <input type="time" class="border border-gray-200 rounded p-1 text-sm time-start ${av.is_available ? '' : 'opacity-50 pointer-events-none'}" value="${av.start_time ? av.start_time.substring(0,5) : '08:00'}">
-                                <span class="text-gray-400">-</span>
-                                <input type="time" class="border border-gray-200 rounded p-1 text-sm time-end ${av.is_available ? '' : 'opacity-50 pointer-events-none'}" value="${av.end_time ? av.end_time.substring(0,5) : '18:00'}">
-                            </div>
-                        `;
-                    });
-
-                } else if (response.status === 401) {
-                    AuthManager.logout();
-                }
-            } catch (e) {
-                console.error("Erreur de chargement", e);
-            }
-        }
-
-        function toggleTimeInputs(checkbox) {
-            const row = checkbox.closest('.avail-row');
-            const inputs = row.querySelectorAll('input[type="time"]');
-            if (checkbox.checked) {
-                inputs.forEach(i => i.classList.remove('opacity-50', 'pointer-events-none'));
-            } else {
-                inputs.forEach(i => i.classList.add('opacity-50', 'pointer-events-none'));
-            }
-        }
-
-        function addServiceRow(name = '', price = '') {
-            const container = document.getElementById('services-container');
-            const div = document.createElement('div');
-            div.className = 'flex gap-2 service-row items-center';
-            div.innerHTML = `
-                <input type="text" class="input-field py-2 flex-1 text-sm service-name" value="${name}" placeholder="Nom du service">
-                <input type="number" class="input-field py-2 w-28 text-sm text-center service-price" value="${price}" placeholder="Prix">
-                <button type="button" onclick="this.parentElement.remove()" class="text-red-500 hover:bg-red-50 p-2 rounded"><i class="fa-solid fa-trash"></i></button>
-            `;
-            container.appendChild(div);
-        }
-
-        async function saveProfile() {
-            const btn = document.getElementById('save-profile-btn');
-            const feedback = document.getElementById('save-feedback');
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Sauvegarde...';
-            btn.disabled = true;
-
-            const formData = new FormData();
-            formData.append('name', document.getElementById('profile-name').value);
-            formData.append('job', document.getElementById('profile-job').value);
-            formData.append('about', document.getElementById('profile-about').value);
-            formData.append('location', document.getElementById('profile-location').value);
-            
-            const avatarFile = document.getElementById('avatar-upload').files[0];
-            if (avatarFile) {
-                formData.append('avatar', avatarFile);
-            }
-
-            // Collect services
-            const services = [];
-            document.querySelectorAll('.service-row').forEach((row, i) => {
-                const n = row.querySelector('.service-name').value;
-                const p = row.querySelector('.service-price').value;
-                if(n) {
-                    formData.append(`services[${i}][name]`, n);
-                    if(p) formData.append(`services[${i}][price]`, p);
-                }
-            });
-
-            // Collect availabilities
-            document.querySelectorAll('.avail-row').forEach((row, i) => {
-                const cb = row.querySelector('.day-cb');
-                const isAvail = cb.checked;
-                const start = row.querySelector('.time-start').value;
-                const end = row.querySelector('.time-end').value;
-                
-                formData.append(`availabilities[${i}][day]`, cb.value);
-                formData.append(`availabilities[${i}][is_available]`, isAvail ? 1 : 0);
-                if(isAvail) {
-                    formData.append(`availabilities[${i}][start_time]`, start);
-                    formData.append(`availabilities[${i}][end_time]`, end);
-                }
-            });
-
-            try {
-                const response = await fetch(`${AuthManager.apiUrl}/profile/update`, {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': `Bearer ${AuthManager.getToken()}`
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: { 50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8', 800: '#1e40af' },
+                        success: { 50: '#ecfdf5', 100: '#d1fae5', 500: '#10b981', 600: '#059669' },
+                        warning: { 50: '#fffbeb', 100: '#fef3c7', 500: '#f59e0b' }
                     },
-                    body: formData
-                });
-
-                if(response.ok) {
-                    const data = await response.json();
-                    // Update current user cache
-                    AuthManager.setCurrentUser(data.user);
-                    
-                    feedback.classList.remove('hidden');
-                    feedback.classList.add('flex');
-                    setTimeout(() => {
-                        feedback.classList.add('hidden');
-                        feedback.classList.remove('flex');
-                    }, 3000);
-                } else {
-                    alert("Erreur lors de la sauvegarde.");
+                    fontFamily: {
+                        sans: ['DM Sans', 'sans-serif'],
+                        heading: ['Sora', 'sans-serif']
+                    }
                 }
-            } catch (e) {
-                console.error(e);
-                alert("Erreur de connexion.");
-            } finally {
-                btn.innerHTML = '<i class="fa-solid fa-save mr-2"></i> Sauvegarder les modifications';
-                btn.disabled = false;
             }
         }
     </script>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #f1f5f9;
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+
+        /* ── Step animations ── */
+        .step-content {
+            display: none;
+        }
+
+        .step-content.active {
+            display: block;
+            animation: fadeUp .45s cubic-bezier(.16, 1, .3, 1);
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes shake {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            20%,
+            60% {
+                transform: translateX(-6px);
+            }
+
+            40%,
+            80% {
+                transform: translateX(6px);
+            }
+        }
+
+        @keyframes pulse-ring {
+            0% {
+                box-shadow: 0 0 0 0 rgba(37, 99, 235, .35);
+            }
+
+            70% {
+                box-shadow: 0 0 0 10px rgba(37, 99, 235, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(37, 99, 235, 0);
+            }
+        }
+
+        /* ── Inputs ── */
+        .field {
+            width: 100%;
+            padding: 13px 15px;
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
+            background: #fff;
+            font-size: 14px;
+            font-family: 'DM Sans', sans-serif;
+            transition: border-color .25s, box-shadow .25s;
+            outline: none;
+            color: #1e293b;
+        }
+
+        .field:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, .1);
+        }
+
+        .field::placeholder {
+            color: #94a3b8;
+        }
+
+        textarea.field {
+            resize: vertical;
+            min-height: 130px;
+        }
+
+        select.field {
+            cursor: pointer;
+        }
+
+        /* ── Buttons ── */
+        .btn-primary {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: #fff;
+            padding: 14px 28px;
+            border-radius: 13px;
+            font-weight: 600;
+            font-size: 14px;
+            border: none;
+            cursor: pointer;
+            transition: all .25s;
+            box-shadow: 0 4px 14px rgba(37, 99, 235, .3);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(37, 99, 235, .4);
+        }
+
+        .btn-primary:disabled {
+            opacity: .45;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-primary.success {
+            background: linear-gradient(135deg, #059669, #10b981);
+            box-shadow: 0 4px 14px rgba(5, 150, 105, .3);
+        }
+
+        .btn-primary.success:hover {
+            box-shadow: 0 8px 24px rgba(5, 150, 105, .4);
+        }
+
+        .btn-ghost {
+            background: #fff;
+            color: #475569;
+            padding: 14px 24px;
+            border-radius: 13px;
+            font-weight: 600;
+            font-size: 14px;
+            border: 2px solid #e2e8f0;
+            cursor: pointer;
+            transition: all .25s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-ghost:hover {
+            border-color: #2563eb;
+            color: #2563eb;
+            background: #eff6ff;
+        }
+
+        .btn-skip {
+            background: transparent;
+            color: #94a3b8;
+            padding: 14px 16px;
+            font-size: 13px;
+            font-weight: 500;
+            border: none;
+            cursor: pointer;
+            transition: color .2s;
+        }
+
+        .btn-skip:hover {
+            color: #475569;
+        }
+
+        /* ── Category cards ── */
+        .cat-card {
+            border: 2px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 16px 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all .25s;
+            background: #fff;
+            user-select: none;
+        }
+
+        .cat-card:hover {
+            border-color: #93c5fd;
+            transform: translateY(-2px);
+            background: #f8faff;
+        }
+
+        .cat-card.selected {
+            border-color: #2563eb;
+            background: #eff6ff;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, .15);
+        }
+
+        .cat-card.selected .cat-label {
+            color: #1d4ed8;
+            font-weight: 700;
+        }
+
+        .cat-icon {
+            font-size: 26px;
+            margin-bottom: 6px;
+            line-height: 1;
+        }
+
+        .cat-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        /* ── Service row ── */
+        .service-row {
+            animation: fadeUp .3s ease-out;
+        }
+
+        /* ── Portfolio thumb ── */
+        .port-thumb {
+            position: relative;
+            overflow: hidden;
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
+            background: #fff;
+            transition: all .25s;
+        }
+
+        .port-thumb:hover {
+            border-color: #93c5fd;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, .1);
+        }
+
+        .port-thumb img,
+        .port-thumb video {
+            width: 100%;
+            height: 130px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .port-thumb .del-btn {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 26px;
+            height: 26px;
+            background: rgba(239, 68, 68, .9);
+            color: #fff;
+            border-radius: 50%;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity .2s;
+        }
+
+        .port-thumb:hover .del-btn {
+            opacity: 1;
+        }
+
+        /* ── Step indicator ── */
+        .step-dot {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 13px;
+            transition: all .4s cubic-bezier(.16, 1, .3, 1);
+            flex-shrink: 0;
+        }
+
+        .step-dot.todo {
+            background: #fff;
+            border: 2px solid #e2e8f0;
+            color: #94a3b8;
+        }
+
+        .step-dot.active {
+            background: #2563eb;
+            border: 2px solid #2563eb;
+            color: #fff;
+            transform: scale(1.12);
+            box-shadow: 0 0 0 5px rgba(37, 99, 235, .18);
+            animation: pulse-ring 2s infinite;
+        }
+
+        .step-dot.done {
+            background: #059669;
+            border: 2px solid #059669;
+            color: #fff;
+        }
+
+        /* ── Avatar uploader ── */
+        .avatar-ring {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: 3px dashed #93c5fd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            overflow: hidden;
+            transition: all .25s;
+            background: #eff6ff;
+            flex-shrink: 0;
+        }
+
+        .avatar-ring:hover {
+            border-color: #2563eb;
+            background: #dbeafe;
+        }
+
+        .avatar-ring img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* ── Billing option ── */
+        .billing-opt {
+            border: 2px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 16px;
+            cursor: pointer;
+            transition: all .25s;
+            background: #fff;
+        }
+
+        .billing-opt:hover {
+            border-color: #93c5fd;
+        }
+
+        .billing-opt.active {
+            border-color: #2563eb;
+            background: #eff6ff;
+        }
+
+        /* ── Preview card ── */
+        .preview-card {
+            background: #fff;
+            border-radius: 20px;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, .08);
+            overflow: hidden;
+        }
+
+        /* ── Toast ── */
+        #toastContainer {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            pointer-events: none;
+        }
+
+        .toast {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 18px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+            animation: toastIn .35s cubic-bezier(.16, 1, .3, 1);
+            pointer-events: all;
+            min-width: 240px;
+            max-width: 320px;
+        }
+
+        @keyframes toastIn {
+            from {
+                opacity: 0;
+                transform: translateX(32px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes toastOut {
+            to {
+                opacity: 0;
+                transform: translateX(32px);
+            }
+        }
+
+        .toast.info {
+            background: #1e40af;
+            color: #fff;
+        }
+
+        .toast.success {
+            background: #059669;
+            color: #fff;
+        }
+
+        .toast.warning {
+            background: #d97706;
+            color: #fff;
+        }
+
+        .toast.error {
+            background: #dc2626;
+            color: #fff;
+        }
+
+        /* ── Progress line ── */
+        .prog-line {
+            flex: 1;
+            height: 3px;
+            background: #e2e8f0;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .prog-line-fill {
+            height: 100%;
+            background: #059669;
+            border-radius: 2px;
+            transition: width .5s cubic-bezier(.16, 1, .3, 1);
+            width: 0%;
+        }
+
+        /* ── Upload zone ── */
+        #uploadZone {
+            border: 2px dashed #e2e8f0;
+            border-radius: 14px;
+            padding: 36px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all .25s;
+        }
+
+        #uploadZone:hover,
+        #uploadZone.dragover {
+            border-color: #2563eb;
+            background: #eff6ff;
+        }
+
+        /* ── Location status ── */
+        #locStatus {
+            font-size: 11px;
+            margin-top: 5px;
+            min-height: 16px;
+        }
+
+        @media(max-width:640px) {
+            .cat-grid {
+                grid-template-columns: repeat(2, 1fr) !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col">
+
+    <!-- Toast container -->
+    <div id="toastContainer"></div>
+
+    <!-- Header -->
+    <header class="bg-white border-b border-gray-100 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
+            <a href="#" class="flex items-center gap-2 font-heading font-bold text-lg text-primary-700">
+                <i class="fa-solid fa-hammer text-success-600 text-base"></i>
+                Artisan<span class="text-success-600">Connect</span>
+            </a>
+            <div class="flex items-center gap-3">
+                <span class="text-xs text-gray-400 hidden sm:block font-medium">Étape <span id="headerStep">1</span> sur
+                    5</span>
+                <div class="w-28 sm:w-44 h-2 bg-gray-100 rounded-full overflow-hidden">
+                    <div id="topBar"
+                        class="h-full rounded-full bg-gradient-to-r from-primary-600 to-primary-500 transition-all duration-700"
+                        style="width:20%"></div>
+                </div>
+                <span id="headerPct" class="text-xs font-bold text-primary-600 hidden sm:block">20%</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main -->
+    <main class="flex-1 flex flex-col items-center px-4 py-8">
+        <div class="w-full max-w-3xl">
+
+<div class="mb-6">
+    <a href="dashboard-artisan.html" class="inline-flex items-center text-gray-500 hover:text-primary transition-colors font-medium bg-white px-4 py-2 rounded-xl border border-gray-200 shadow-sm">
+        <i class="fa-solid fa-arrow-left mr-2"></i> 
+        Retour au tableau de bord
+    </a>
+</div>
+            <!-- Step dots -->
+            <div class="flex items-center mb-10 px-2 sm:px-6" id="stepDots">
+                <!-- Dot 1 -->
+                <div class="flex flex-col items-center">
+                    <div class="step-dot active" id="dot-1"><i class="fa-solid fa-briefcase text-sm"></i></div>
+                    <span class="text-[10px] font-semibold mt-1.5 text-primary-600 hidden sm:block"
+                        id="lbl-1">Métier</span>
+                </div>
+                <div class="prog-line">
+                    <div class="prog-line-fill" id="line-1"></div>
+                </div>
+                <!-- Dot 2 -->
+                <div class="flex flex-col items-center">
+                    <div class="step-dot todo" id="dot-2"><i class="fa-regular fa-user text-sm"></i></div>
+                    <span class="text-[10px] font-semibold mt-1.5 text-gray-400 hidden sm:block" id="lbl-2">À
+                        propos</span>
+                </div>
+                <div class="prog-line">
+                    <div class="prog-line-fill" id="line-2"></div>
+                </div>
+                <!-- Dot 3 -->
+                <div class="flex flex-col items-center">
+                    <div class="step-dot todo" id="dot-3"><i class="fa-solid fa-tags text-sm"></i></div>
+                    <span class="text-[10px] font-semibold mt-1.5 text-gray-400 hidden sm:block"
+                        id="lbl-3">Prestations</span>
+                </div>
+                <div class="prog-line">
+                    <div class="prog-line-fill" id="line-3"></div>
+                </div>
+                <!-- Dot 4 -->
+                <div class="flex flex-col items-center">
+                    <div class="step-dot todo" id="dot-4"><i class="fa-solid fa-graduation-cap text-sm"></i></div>
+                    <span class="text-[10px] font-semibold mt-1.5 text-gray-400 hidden sm:block"
+                        id="lbl-4">Formation</span>
+                </div>
+                <div class="prog-line">
+                    <div class="prog-line-fill" id="line-4"></div>
+                </div>
+                <!-- Dot 5 -->
+                <div class="flex flex-col items-center">
+                    <div class="step-dot todo" id="dot-5"><i class="fa-regular fa-image text-sm"></i></div>
+                    <span class="text-[10px] font-semibold mt-1.5 text-gray-400 hidden sm:block"
+                        id="lbl-5">Portfolio</span>
+                </div>
+            </div>
+
+            <!-- Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+
+                <!-- ════ STEP 1 : Métier + Localisation ════ -->
+                <div class="step-content active" id="step-1">
+                    <div class="p-6 sm:p-8">
+
+                        <!-- Photo + nom -->
+                        <div class="flex items-center gap-5 mb-8 pb-6 border-b border-gray-100">
+                            <div class="avatar-ring" id="avatarRing"
+                                onclick="document.getElementById('avatarInput').click()"
+                                title="Ajouter une photo de profil">
+                                <img id="avatarPreview" src="" alt="" class="hidden">
+                                <div id="avatarPlaceholder" class="flex flex-col items-center gap-1 text-primary-400">
+                                    <i class="fa-solid fa-camera text-xl"></i>
+                                    <span class="text-[10px] font-semibold text-center leading-tight">Photo</span>
+                                </div>
+                            </div>
+                            <input type="file" id="avatarInput" class="hidden" accept="image/*"
+                                onchange="handleAvatarUpload(event)">
+                            <div class="flex-1">
+                                <label
+                                    class="block text-xs font-semibold text-gray-500 mb-1.5 uppercase tracking-wide">Votre
+                                    nom complet <span class="text-red-400">*</span></label>
+                                <input type="text" id="artisanName" class="field" placeholder="Ex: Jean-Baptiste Kossou"
+                                    oninput="saveProgress()">
+                            </div>
+                        </div>
+
+                        <div class="mb-2">
+                            <h2 class="text-2xl sm:text-3xl font-bold text-gray-900 font-heading mb-1">Quel est votre
+                                métier ?</h2>
+                            <p class="text-gray-500 text-sm">Sélectionnez votre catégorie ou saisissez votre métier.</p>
+                        </div>
+
+                        <!-- Search filter -->
+                        <div class="relative my-4">
+                            <i
+                                class="fa-solid fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                            <input type="text" id="catSearch" class="field pl-10 py-3"
+                                placeholder="Rechercher un métier..." oninput="filterCategories()">
+                        </div>
+
+                        <!-- Category grid -->
+                        <div class="cat-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mb-6" id="catGrid">
+                            <div class="cat-card" onclick="selectCat(this,'Plomberie')" data-value="Plomberie">
+                                <div class="cat-icon">🔧</div>
+                                <div class="cat-label">Plomberie</div>
+                            </div>
+                            <div class="cat-card" onclick="selectCat(this,'Électricité')" data-value="Électricité">
+                                <div class="cat-icon">⚡</div>
+                                <div class="cat-label">Électricité</div>
+                            </div>
+                            <div class="cat-card" onclick="selectCat(this,'Menuiserie')" data-value="Menuiserie">
+                                <div class="cat-icon">🪵</div>
+                                <div class="cat-label">Menuiserie</div>
+                            </div>
+                            <div class="cat-card" onclick="selectCat(this,'Maçonnerie')" data-value="Maçonnerie">
+                                <div class="cat-icon">🧱</div>
+                                <div class="cat-label">Maçonnerie</div>
+                            </div>
+                            <div class="cat-card" onclick="selectCat(this,'Peinture')" data-value="Peinture">
+                                <div class="cat-icon">🎨</div>
+                                <div class="cat-label">Peinture</div>
+                            </div>
+                            <div class="cat-card" onclick="selectCat(this,'Climatisation')" data-value="Climatisation">
+                                <div class="cat-icon">❄️</div>
+                                <div class="cat-label">Climatisation</div>
+                            </div>
+                            <div class="cat-card" onclick="selectCat(this,'Jardinage')" data-value="Jardinage">
+                                <div class="cat-icon">🌿</div>
+                                <div class="cat-label">Jardinage</div>
+                            </div>
+                            <div class="cat-card" onclick="selectCat(this,'Mécanique')" data-value="Mécanique">
+                                <div class="cat-icon">🔩</div>
+                                <div class="cat-label">Mécanique</div>
+                            </div>
+                            <div class="cat-card" onclick="selectCat(this,'Couture')" data-value="Couture">
+                                <div class="cat-icon">🧵</div>
+                                <div class="cat-label">Couture</div>
+                            </div>
+                            <div class="cat-card" onclick="selectCat(this,'Coiffure')" data-value="Coiffure">
+                                <div class="cat-icon">💇</div>
+                                <div class="cat-label">Coiffure</div>
+                            </div>
+                            <div class="cat-card" onclick="selectCat(this,'Carrelage')" data-value="Carrelage">
+                                <div class="cat-icon">🔲</div>
+                                <div class="cat-label">Carrelage</div>
+                            </div>
+                            <div class="cat-card" onclick="selectCat(this,'Serrurerie')" data-value="Serrurerie">
+                                <div class="cat-icon">🔐</div>
+                                <div class="cat-label">Serrurerie</div>
+                            </div>
+                            <div class="cat-card" onclick="selectCat(this,'Soudure')" data-value="Soudure">
+                                <div class="cat-icon">🔥</div>
+                                <div class="cat-label">Soudure</div>
+                            </div>
+                            <div class="cat-card" onclick="selectCat(this,'Informatique')" data-value="Informatique">
+                                <div class="cat-icon">💻</div>
+                                <div class="cat-label">Informatique</div>
+                            </div>
+                            <div class="cat-card" onclick="selectCat(this,'Toiture')" data-value="Toiture">
+                                <div class="cat-icon">🏠</div>
+                                <div class="cat-label">Toiture</div>
+                            </div>
+                            <div class="cat-card" onclick="selectCat(this,'Transport')" data-value="Transport">
+                                <div class="cat-icon">🚚</div>
+                                <div class="cat-label">Transport</div>
+                            </div>
+                        </div>
+
+                        <!-- Custom input -->
+                        <div class="mb-6">
+                            <label class="block text-xs font-semibold text-gray-500 mb-1.5 uppercase tracking-wide">Ou
+                                saisissez votre métier</label>
+                            <input type="text" id="customCat" class="field"
+                                placeholder="Ex: Tapissier, Vitrier, Soudeur industriel..."
+                                oninput="onCustomCatInput()">
+                        </div>
+
+                        <!-- Localisation -->
+                        <div class="border-t border-gray-100 pt-6">
+                            <label class="block text-xs font-semibold text-gray-500 mb-1.5 uppercase tracking-wide">Zone
+                                d'intervention <span class="text-red-400">*</span></label>
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <input type="text" id="locationField" class="field flex-1"
+                                    placeholder="Ex: Abomey-Calavi, Cotonou..." oninput="saveProgress()">
+                                <button type="button" onclick="gpsLocate()" id="btnGps"
+                                    class="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-3 bg-primary-50 text-primary-600 border-2 border-primary-100 rounded-xl font-semibold text-sm hover:bg-primary-100 hover:border-primary-300 transition-all shrink-0">
+                                    <i class="fa-solid fa-location-crosshairs"></i> Me localiser
+                                </button>
+                            </div>
+                            <input type="hidden" id="latField">
+                            <input type="hidden" id="lngField">
+                            <p id="locStatus" class="text-gray-400"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ════ STEP 2 : À propos ════ -->
+                <div class="step-content" id="step-2">
+                    <div class="p-6 sm:p-8">
+                        <h2 class="text-2xl sm:text-3xl font-bold text-gray-900 font-heading mb-1">Parlez de vous</h2>
+                        <p class="text-gray-500 text-sm mb-6">Décrivez votre expérience et votre savoir-faire. Au moins
+                            50 caractères.</p>
+
+                        <div class="relative">
+                            <textarea id="aboutText" class="field" rows="7"
+                                placeholder="Ex : Plombier avec 10 ans d'expérience, spécialisé dans la rénovation de salles de bain et l'installation de chauffe-eaux. Je fournis un travail propre et soigné, avec des matériaux de qualité..."
+                                oninput="updateAboutCounter(); saveProgress()"></textarea>
+                            <div id="aboutCounter"
+                                class="absolute bottom-3 right-4 text-xs text-gray-400 font-medium transition-colors">0
+                                / 1000</div>
+                        </div>
+
+                        <!-- Minimum progress bar -->
+                        <div class="mt-3 mb-5">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-xs text-gray-400">Qualité de la description</span>
+                                <span id="aboutQualityLabel" class="text-xs font-semibold text-gray-400">—</span>
+                            </div>
+                            <div class="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                                <div id="aboutQualityBar"
+                                    class="h-full rounded-full transition-all duration-500 bg-gray-200"
+                                    style="width:0%"></div>
+                            </div>
+                        </div>
+
+                        <div class="bg-primary-50 rounded-xl p-4 border border-primary-100">
+                            <h4
+                                class="text-xs font-bold text-primary-700 mb-2 flex items-center gap-2 uppercase tracking-wide">
+                                <i class="fa-solid fa-lightbulb text-warning-500"></i> Conseils
+                            </h4>
+                            <ul class="space-y-1 text-xs text-gray-600">
+                                <li class="flex items-start gap-2"><i
+                                        class="fa-solid fa-check text-success-500 mt-0.5 shrink-0"></i> Mentionnez vos
+                                    années d'expérience</li>
+                                <li class="flex items-start gap-2"><i
+                                        class="fa-solid fa-check text-success-500 mt-0.5 shrink-0"></i> Précisez vos
+                                    spécialités et savoir-faire</li>
+                                <li class="flex items-start gap-2"><i
+                                        class="fa-solid fa-check text-success-500 mt-0.5 shrink-0"></i> Expliquez ce qui
+                                    vous différencie</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ════ STEP 3 : Prestations ════ -->
+                <div class="step-content" id="step-3">
+                    <div class="p-6 sm:p-8">
+                        <h2 class="text-2xl sm:text-3xl font-bold text-gray-900 font-heading mb-1">Vos prestations &
+                            tarifs</h2>
+                        <p class="text-gray-500 text-sm mb-6">Décrivez vos services principaux avec des prix indicatifs.
+                        </p>
+
+                        <!-- Billing mode — JS-toggled, no :has() -->
+                        <div class="mb-6">
+                            <label class="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide">Mode
+                                de tarification</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div class="billing-opt active" id="billFixed" onclick="selectBilling('fixed')">
+                                    <div class="flex items-center gap-3">
+                                        <div
+                                            class="w-9 h-9 rounded-full bg-primary-100 flex items-center justify-center shrink-0">
+                                            <i class="fa-solid fa-tag text-primary-600 text-sm"></i>
+                                        </div>
+                                        <div>
+                                            <p class="text-sm font-semibold text-gray-900">Prix fixe</p>
+                                            <p class="text-xs text-gray-500">Chaque service a un tarif défini</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="billing-opt" id="billQuote" onclick="selectBilling('quote')">
+                                    <div class="flex items-center gap-3">
+                                        <div
+                                            class="w-9 h-9 rounded-full bg-warning-100 flex items-center justify-center shrink-0">
+                                            <i class="fa-regular fa-file-lines text-warning-500 text-sm"></i>
+                                        </div>
+                                        <div>
+                                            <p class="text-sm font-semibold text-gray-900">Sur devis</p>
+                                            <p class="text-xs text-gray-500">Estimation personnalisée</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Vos
+                                prestations</span>
+                            <button onclick="addService()"
+                                class="text-primary-600 hover:text-primary-700 text-sm font-semibold flex items-center gap-1 transition-colors">
+                                <i class="fa-solid fa-plus-circle"></i> Ajouter
+                            </button>
+                        </div>
+                        <div id="servicesList" class="space-y-3 mb-3"></div>
+                        <p id="billNote" class="text-xs text-gray-400 italic">
+                            <i class="fa-solid fa-circle-info mr-1"></i> Les prix sont indicatifs et peuvent être
+                            ajustés selon la complexité.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- ════ STEP 4 : Formation ════ -->
+                <div class="step-content" id="step-4">
+                    <div class="p-6 sm:p-8">
+                        <h2 class="text-2xl sm:text-3xl font-bold text-gray-900 font-heading mb-1">Formation & Diplômes
+                        </h2>
+                        <p class="text-gray-500 text-sm mb-6">Vos certifications renforcent la confiance des clients.
+                            Étape facultative.</p>
+
+                        <div id="educationList" class="space-y-4 mb-4"></div>
+
+                        <button onclick="addEducation()"
+                            class="w-full py-3 border-2 border-dashed border-gray-200 rounded-xl text-gray-400 hover:border-primary-500 hover:text-primary-600 hover:bg-primary-50 transition-all text-sm font-semibold flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-plus"></i> Ajouter une formation ou diplôme
+                        </button>
+
+                        <div id="eduEmpty" class="text-center py-10">
+                            <div
+                                class="w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-3">
+                                <i class="fa-solid fa-graduation-cap text-2xl text-gray-300"></i>
+                            </div>
+                            <p class="text-sm text-gray-500 font-medium">Aucun diplôme ajouté</p>
+                            <p class="text-xs text-gray-400 mt-1">Ex: CAP Plomberie, BTS Électrotechnique, Certificat de
+                                formation...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ════ STEP 5 : Portfolio ════ -->
+                <div class="step-content" id="step-5">
+                    <div class="p-6 sm:p-8">
+                        <h2 class="text-2xl sm:text-3xl font-bold text-gray-900 font-heading mb-1">Montrez vos
+                            réalisations</h2>
+                        <p class="text-gray-500 text-sm mb-6">Les clients veulent voir votre travail. Ajoutez des photos
+                            de vos projets.</p>
+
+                        <div id="uploadZone" onclick="document.getElementById('portfolioInput').click()">
+                            <i class="fa-solid fa-cloud-arrow-up text-4xl text-gray-300 mb-3"></i>
+                            <p class="text-sm font-semibold text-gray-700 mb-1">Glissez vos fichiers ici ou cliquez pour
+                                parcourir</p>
+                            <p class="text-xs text-gray-400">Images, Vidéos, PDF — Max 10 Mo par fichier</p>
+                            <input type="file" id="portfolioInput" class="hidden" accept="image/*,video/*,.pdf" multiple
+                                onchange="handlePortfolio(event)">
+                        </div>
+
+                        <div id="portGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-4 mt-5"></div>
+
+                        <div id="portEmpty" class="text-center py-10">
+                            <div
+                                class="w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-3">
+                                <i class="fa-regular fa-image text-2xl text-gray-300"></i>
+                            </div>
+                            <p class="text-sm text-gray-500 font-medium">Aucune réalisation ajoutée</p>
+                            <p class="text-xs text-gray-400 mt-1">Recommandé : au moins 2 photos pour un profil complet
+                            </p>
+                        </div>
+
+                        <div class="mt-5 bg-amber-50 rounded-xl p-4 border border-amber-100">
+                            <p class="text-xs text-amber-700">
+                                <i class="fa-solid fa-triangle-exclamation mr-1"></i>
+                                <strong>Important :</strong> Utilisez uniquement des photos de vos propres réalisations.
+                                Les images non authentiques seront refusées lors de la vérification.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ════ STEP 6 : Succès ════ -->
+                <div class="step-content" id="step-6">
+                    <div class="p-6 sm:p-8 text-center">
+                        <div class="w-20 h-20 rounded-full bg-success-50 flex items-center justify-center mx-auto mb-4">
+                            <i class="fa-solid fa-check text-4xl text-success-600"></i>
+                        </div>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-gray-900 font-heading mb-2">Profil créé avec
+                            succès ! 🎉</h2>
+                        <p class="text-gray-500 text-sm max-w-md mx-auto mb-8">Votre profil est en cours de
+                            vérification. Il sera visible publiquement sous 24 à 48 heures.</p>
+
+                        <div class="preview-card max-w-lg mx-auto text-left mb-8" id="previewCard"></div>
+
+                        <div class="bg-gray-50 rounded-xl p-5 border border-gray-100 max-w-md mx-auto mb-8">
+                            <h4 class="text-sm font-semibold text-gray-900 mb-2 flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-shield-halved text-primary-600"></i> Vérification en cours
+                            </h4>
+                            <p class="text-xs text-gray-500 leading-relaxed">
+                                Vos informations ont été reçues. Une fois validées, un badge
+                                <span
+                                    class="inline-flex items-center gap-1 bg-success-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full"><i
+                                        class="fa-solid fa-check text-[9px]"></i>Vérifié</span>
+                                apparaîtra sur votre profil public.
+                            </p>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                            <a href="dashboard-artisan.html" class="btn-primary success">
+                                <i class="fa-solid fa-gauge-high"></i> Aller au tableau de bord
+                            </a>
+                            <button onclick="resetWizard()" class="btn-ghost">
+                                <i class="fa-solid fa-pen"></i> Modifier mon profil
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── Navigation ── -->
+                <div class="border-t border-gray-100 px-6 sm:px-8 py-4 flex items-center justify-between bg-gray-50/60"
+                    id="wizNav">
+                    <button onclick="prevStep()" class="btn-ghost py-3 px-5 text-sm" id="prevBtn"
+                        style="visibility:hidden">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        <span class="hidden sm:inline">Précédent</span>
+                    </button>
+
+                    <button onclick="skipStep()" class="btn-skip" id="skipBtn">Passer pour le moment</button>
+
+                    <button onclick="nextStep()" class="btn-primary py-3 px-6 text-sm" id="nextBtn">
+                        <span>Continuer</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // ════════════════════════════════════════════
+        //  STATE
+        // ════════════════════════════════════════════
+        let currentStep = 1;
+        const TOTAL = 5;
+        let selectedCat = '';
+        let billingMode = 'fixed';
+        let portfolioItems = [];
+        let svcCounter = 0;
+        let eduCounter = 0;
+        let avatarDataUrl = '';
+        let avatarFile = null; // Fichier File en mémoire (jamais stocké en localStorage)
+
+        // ── Icons per step (for restore after "done" state) ──
+        const STEP_ICONS = {
+            1: '<i class="fa-solid fa-briefcase text-sm"></i>',
+            2: '<i class="fa-regular fa-user text-sm"></i>',
+            3: '<i class="fa-solid fa-tags text-sm"></i>',
+            4: '<i class="fa-solid fa-graduation-cap text-sm"></i>',
+            5: '<i class="fa-regular fa-image text-sm"></i>'
+        };
+        const STEP_LABELS = { 1: 'Métier', 2: 'À propos', 3: 'Prestations', 4: 'Formation', 5: 'Portfolio' };
+
+        // ════════════════════════════════════════════
+        //  NAVIGATION
+        // ════════════════════════════════════════════
+        function goToStep(n) {
+            if (n < 1 || n > TOTAL + 1) return;
+            document.getElementById(`step-${currentStep}`).classList.remove('active');
+            currentStep = n;
+            document.getElementById(`step-${currentStep}`).classList.add('active');
+            updateUI();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function nextStep() {
+            // Validations
+            if (currentStep === 1) {
+                const name = document.getElementById('artisanName').value.trim();
+                const loc = document.getElementById('locationField').value.trim();
+                if (!name) { toast('Veuillez indiquer votre nom.', 'warning'); shake('artisanName'); return; }
+                if (!selectedCat) { toast('Sélectionnez votre métier.', 'warning'); shake('catGrid'); return; }
+                if (!loc) { toast('Indiquez votre zone d\'intervention.', 'warning'); shake('locationField'); return; }
+            }
+            if (currentStep === 2) {
+                const about = document.getElementById('aboutText').value.trim();
+                if (about.length < 50) {
+                    toast('Décrivez-vous en au moins 50 caractères.', 'warning');
+                    shake('aboutText');
+                    return;
+                }
+            }
+            if (currentStep === TOTAL) { submitProfile(); return; }
+            goToStep(currentStep + 1);
+        }
+
+        function prevStep() { if (currentStep > 1) goToStep(currentStep - 1); }
+
+        function skipStep() {
+            if (currentStep < TOTAL) goToStep(currentStep + 1);
+            else { submitProfile(); }
+        }
+
+        // ════════════════════════════════════════════
+        //  UI UPDATE
+        // ════════════════════════════════════════════
+        function updateUI() {
+            const pct = Math.round((currentStep / (TOTAL + 1)) * 100);
+            document.getElementById('topBar').style.width = `${Math.min(pct, 100)}%`;
+            document.getElementById('headerStep').textContent = Math.min(currentStep, TOTAL);
+            document.getElementById('headerPct').textContent = `${Math.min(pct, 100)}%`;
+
+            // Step dots & lines
+            for (let i = 1; i <= TOTAL; i++) {
+                const dot = document.getElementById(`dot-${i}`);
+                const lbl = document.getElementById(`lbl-${i}`);
+                dot.className = 'step-dot';
+                if (i < currentStep) {
+                    dot.classList.add('done');
+                    dot.innerHTML = '<i class="fa-solid fa-check text-sm"></i>';
+                    lbl.className = 'text-[10px] font-semibold mt-1.5 text-success-600 hidden sm:block';
+                } else if (i === currentStep) {
+                    dot.classList.add('active');
+                    dot.innerHTML = STEP_ICONS[i];
+                    lbl.className = 'text-[10px] font-semibold mt-1.5 text-primary-600 hidden sm:block';
+                } else {
+                    dot.classList.add('todo');
+                    dot.innerHTML = STEP_ICONS[i];
+                    lbl.className = 'text-[10px] font-semibold mt-1.5 text-gray-400 hidden sm:block';
+                }
+                if (i < TOTAL) {
+                    const fill = document.getElementById(`line-${i}`);
+                    fill.style.width = i < currentStep ? '100%' : '0%';
+                }
+            }
+
+            // Buttons
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const skipBtn = document.getElementById('skipBtn');
+            const nav = document.getElementById('wizNav');
+
+            prevBtn.style.visibility = currentStep <= 1 ? 'hidden' : 'visible';
+
+            if (currentStep === 6) {
+                nav.style.display = 'none';
+                return;
+            }
+            nav.style.display = 'flex';
+
+            if (currentStep === TOTAL) {
+                nextBtn.innerHTML = '<span>Publier mon profil</span> <i class="fa-solid fa-rocket"></i>';
+                nextBtn.classList.add('success');
+                skipBtn.textContent = 'Terminer sans portfolio';
+            } else {
+                nextBtn.innerHTML = '<span>Continuer</span> <i class="fa-solid fa-arrow-right"></i>';
+                nextBtn.classList.remove('success');
+                skipBtn.textContent = 'Passer pour le moment';
+            }
+
+            // Le bouton 'Passer' est désormais toujours visible
+            skipBtn.style.visibility = 'visible';
+        }
+
+        // ════════════════════════════════════════════
+        //  STEP 1 : MÉTIER + LOCALISATION
+        // ════════════════════════════════════════════
+        function selectCat(el, value) {
+            document.querySelectorAll('.cat-card').forEach(c => c.classList.remove('selected'));
+            el.classList.add('selected');
+            selectedCat = value;
+            document.getElementById('customCat').value = '';
+            saveProgress();
+        }
+
+        function onCustomCatInput() {
+            const v = document.getElementById('customCat').value.trim();
+            if (v) {
+                document.querySelectorAll('.cat-card').forEach(c => c.classList.remove('selected'));
+                selectedCat = v;
+            }
+            saveProgress();
+        }
+
+        function filterCategories() {
+            const q = document.getElementById('catSearch').value.toLowerCase();
+            document.querySelectorAll('.cat-card').forEach(card => {
+                const label = card.dataset.value.toLowerCase();
+                card.style.display = label.includes(q) ? '' : 'none';
+            });
+        }
+
+        // GPS Locate
+        function gpsLocate() {
+            const btn = document.getElementById('btnGps');
+            const status = document.getElementById('locStatus');
+            if (!navigator.geolocation) { toast('Géolocalisation non supportée.', 'error'); return; }
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin mr-2"></i> Localisation...';
+            status.textContent = '';
+            status.className = 'text-gray-400';
+
+            navigator.geolocation.getCurrentPosition(
+                async (pos) => {
+                    const lat = pos.coords.latitude, lng = pos.coords.longitude;
+                    document.getElementById('latField').value = lat;
+                    document.getElementById('lngField').value = lng;
+
+                    try {
+                        const r = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`, { headers: { 'Accept-Language': 'fr' } });
+                        const d = await r.json();
+                        const a = d.address;
+                        const readable = [a.road || a.neighbourhood, a.suburb || a.village || a.town || a.city].filter(Boolean).join(', ');
+                        document.getElementById('locationField').value = readable || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+                        status.innerHTML = '<i class="fa-solid fa-circle-check text-green-500 mr-1"></i> Position GPS enregistrée avec précision.';
+                        status.className = 'text-success-600 font-medium';
+                        toast('Position GPS enregistrée !', 'success');
+                    } catch {
+                        document.getElementById('locationField').value = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+                        status.textContent = 'Coordonnées GPS enregistrées.';
+                        status.className = 'text-success-600 font-medium';
+                    }
+
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-location-crosshairs mr-2"></i> Me localiser';
+                },
+                () => {
+                    status.textContent = 'GPS refusé. Saisissez votre ville manuellement.';
+                    status.className = 'text-warning-500 font-medium';
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-location-crosshairs mr-2"></i> Me localiser';
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        }
+
+        // Avatar — on garde le fichier File en mémoire, et on génère un DataURL uniquement pour l'aperçu
+        function handleAvatarUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            if (file.size > 5 * 1024 * 1024) { toast('Photo trop lourde (max 5 Mo).', 'warning'); return; }
+            avatarFile = file; // Stocké en mémoire vive, PAS en localStorage
+            const reader = new FileReader();
+            reader.onload = (evt) => {
+                avatarDataUrl = evt.target.result; // Utilisé uniquement pour l'aperçu visuel
+                const img = document.getElementById('avatarPreview');
+                img.src = avatarDataUrl;
+                img.classList.remove('hidden');
+                document.getElementById('avatarPlaceholder').classList.add('hidden');
+                toast('Photo de profil ajoutée !', 'success');
+                // On appelle saveProgress() sans le Base64 (voir saveProgress)
+                saveProgress();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // ════════════════════════════════════════════
+        //  STEP 2 : À PROPOS
+        // ════════════════════════════════════════════
+        function updateAboutCounter() {
+            const ta = document.getElementById('aboutText');
+            const len = Math.min(ta.value.length, 1000);
+            ta.value = ta.value.substring(0, 1000);
+
+            const counter = document.getElementById('aboutCounter');
+            counter.textContent = `${len} / 1000`;
+            counter.className = len > 900 ? 'absolute bottom-3 right-4 text-xs font-medium text-red-500'
+                : len > 50 ? 'absolute bottom-3 right-4 text-xs font-medium text-success-600'
+                    : 'absolute bottom-3 right-4 text-xs font-medium text-gray-400';
+
+            // Quality bar
+            const bar = document.getElementById('aboutQualityBar');
+            const label = document.getElementById('aboutQualityLabel');
+            const pct = Math.min((len / 300) * 100, 100);
+            bar.style.width = `${pct}%`;
+            if (len < 50) { bar.className = 'h-full rounded-full transition-all duration-500 bg-gray-200'; label.textContent = '—'; label.className = 'text-xs font-semibold text-gray-400'; }
+            else if (len < 100) { bar.className = 'h-full rounded-full transition-all duration-500 bg-red-400'; label.textContent = 'Trop court'; label.className = 'text-xs font-semibold text-red-500'; }
+            else if (len < 200) { bar.className = 'h-full rounded-full transition-all duration-500 bg-warning-500'; label.textContent = 'Correct'; label.className = 'text-xs font-semibold text-warning-500'; }
+            else { bar.className = 'h-full rounded-full transition-all duration-500 bg-success-500'; label.textContent = 'Excellent'; label.className = 'text-xs font-semibold text-success-600'; }
+        }
+
+        // ════════════════════════════════════════════
+        //  STEP 3 : PRESTATIONS
+        // ════════════════════════════════════════════
+        function selectBilling(mode) {
+            billingMode = mode;
+            document.getElementById('billFixed').classList.toggle('active', mode === 'fixed');
+            document.getElementById('billQuote').classList.toggle('active', mode === 'quote');
+            const note = document.getElementById('billNote');
+            note.innerHTML = mode === 'quote'
+                ? '<i class="fa-solid fa-circle-info mr-1"></i> Les clients verront "Sur devis" pour chaque prestation.'
+                : '<i class="fa-solid fa-circle-info mr-1"></i> Les prix sont indicatifs et peuvent être ajustés selon la complexité.';
+            saveProgress();
+        }
+
+        function addService(name = '', price = '') {
+            svcCounter++;
+            const id = `svc-${svcCounter}`;
+            const container = document.getElementById('servicesList');
+            const row = document.createElement('div');
+            row.className = 'service-row flex gap-3 items-start p-4 bg-gray-50 rounded-xl border border-gray-100';
+            row.id = id;
+            row.innerHTML = `
+        <div class="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+                <label class="block text-xs font-medium text-gray-500 mb-1">Nom de la prestation</label>
+                <input type="text" class="field py-2.5 text-sm svc-name" value="${name}" placeholder="Ex: Réparation fuite d'eau" oninput="saveProgress()">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-gray-500 mb-1">${billingMode === 'quote' ? 'Indication tarifaire' : 'Prix (FCFA)'}</label>
+                <input type="text" class="field py-2.5 text-sm svc-price" value="${price}" placeholder="${billingMode === 'quote' ? 'À partir de 15 000' : '15000'}" oninput="saveProgress()">
+            </div>
+        </div>
+        <button onclick="document.getElementById('${id}').remove()" class="text-gray-300 hover:text-red-500 p-2 rounded-lg hover:bg-red-50 transition-all mt-5 shrink-0">
+            <i class="fa-solid fa-xmark"></i>
+        </button>`;
+            container.appendChild(row);
+            row.querySelector('.svc-name').focus();
+        }
+
+        // ════════════════════════════════════════════
+        //  STEP 4 : FORMATION — champs titre, établissement, année
+        // ════════════════════════════════════════════
+        function addEducation(degree = '', school = '', year = '') {
+            eduCounter++;
+            const id = `edu-${eduCounter}`;
+            document.getElementById('eduEmpty').style.display = 'none';
+            const row = document.createElement('div');
+            row.className = 'service-row p-4 bg-gray-50 rounded-xl border border-gray-100 mb-3';
+            row.id = id;
+            row.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+            <div class="sm:col-span-2">
+                <label class="block text-xs font-medium text-gray-500 mb-1">Titre du diplôme / Certification</label>
+                <input type="text" class="field py-2.5 text-sm edu-degree" value="${degree}" placeholder="Ex: CAP Plomberie..." oninput="saveProgress()">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-gray-500 mb-1">Année</label>
+                <input type="text" class="field py-2.5 text-sm edu-year" value="${year}" placeholder="Ex: 2018" oninput="saveProgress()">
+            </div>
+        </div>
+        <div class="flex gap-3">
+            <div class="flex-1">
+                <label class="block text-xs font-medium text-gray-500 mb-1">Établissement</label>
+                <input type="text" class="field py-2.5 text-sm edu-school" value="${school}" placeholder="Ex: Lycée Technique de Cotonou" oninput="saveProgress()">
+            </div>
+            <button onclick="document.getElementById('${id}').remove(); checkEduEmpty()" class="text-gray-300 hover:text-red-500 p-2 rounded-lg hover:bg-red-50 transition-all self-end shrink-0">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>`;
+            document.getElementById('educationList').appendChild(row);
+            row.querySelector('.edu-degree').focus();
+        }
+
+        function checkEduEmpty() {
+            if (!document.querySelector('[id^="edu-"]')) document.getElementById('eduEmpty').style.display = 'block';
+        }
+
+        // ════════════════════════════════════════════
+        //  STEP 5 : PORTFOLIO
+        // ════════════════════════════════════════════
+        function handlePortfolio(e) {
+            Array.from(e.target.files).forEach(file => {
+                if (file.size > 10 * 1024 * 1024) { toast(`${file.name} dépasse 10 Mo.`, 'warning'); return; }
+                const reader = new FileReader();
+                reader.onload = (evt) => addPortfolioItem(evt.target.result, file.name, file.type, file);
+                reader.readAsDataURL(file);
+            });
+            e.target.value = '';
+        }
+
+        function addPortfolioItem(src, name, type, file = null) {
+            const id = Date.now() + '_' + Math.floor(Math.random() * 9999);
+            portfolioItems.push({ id, src, name, type, file });
+            renderPortfolio();
+        }
+
+        function removePortfolioItem(id) {
+            portfolioItems = portfolioItems.filter(p => p.id != id);
+            renderPortfolio();
+        }
+
+        function renderPortfolio() {
+            const grid = document.getElementById('portGrid');
+            const empty = document.getElementById('portEmpty');
+            grid.innerHTML = '';
+            if (!portfolioItems.length) { empty.style.display = 'block'; return; }
+            empty.style.display = 'none';
+            portfolioItems.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'port-thumb';
+                const isVideo = item.type && item.type.startsWith('video/');
+                const isPdf = item.type === 'application/pdf';
+                if (isVideo) {
+                    div.innerHTML = `
+                <video src="${item.src}" class="w-full h-32 object-cover"></video>
+                <div class="absolute inset-0 flex items-center justify-center bg-black/20 pointer-events-none">
+                    <i class="fa-solid fa-play text-white text-2xl opacity-80"></i>
+                </div>
+                <button onclick="removePortfolioItem('${item.id}')" class="del-btn"><i class="fa-solid fa-xmark text-xs"></i></button>
+                <div class="p-2"><p class="text-xs text-gray-600 font-medium truncate">${item.name}</p></div>`;
+                    div.style.position = 'relative';
+                } else if (isPdf) {
+                    div.innerHTML = `
+                <div class="w-full h-32 flex items-center justify-center bg-red-50">
+                    <i class="fa-solid fa-file-pdf text-4xl text-red-400"></i>
+                </div>
+                <button onclick="removePortfolioItem('${item.id}')" class="del-btn"><i class="fa-solid fa-xmark text-xs"></i></button>
+                <div class="p-2"><p class="text-xs text-gray-600 font-medium truncate">${item.name}</p></div>`;
+                    div.style.position = 'relative';
+                } else {
+                    div.innerHTML = `
+                <img src="${item.src}" alt="${item.name}">
+                <button onclick="removePortfolioItem('${item.id}')" class="del-btn"><i class="fa-solid fa-xmark text-xs"></i></button>
+                <div class="p-2"><p class="text-xs text-gray-600 font-medium truncate">${item.name}</p></div>`;
+                }
+                grid.appendChild(div);
+            });
+        }
+
+        // Drag & drop
+        const uz = document.getElementById('uploadZone');
+        ['dragenter', 'dragover'].forEach(e => uz.addEventListener(e, ev => { ev.preventDefault(); uz.classList.add('dragover'); }));
+        ['dragleave', 'drop'].forEach(e => uz.addEventListener(e, ev => { ev.preventDefault(); uz.classList.remove('dragover'); }));
+        uz.addEventListener('drop', e => {
+            Array.from(e.dataTransfer.files).forEach(file => {
+                if (file.size > 10 * 1024 * 1024) { toast(`${file.name} dépasse 10 Mo.`, 'warning'); return; }
+                const reader = new FileReader();
+                reader.onload = ev => addPortfolioItem(ev.target.result, file.name, file.type, file);
+                reader.readAsDataURL(file);
+            });
+        });
+
+        // ════════════════════════════════════════════
+        //  SOUMISSION API — DYNAMIQUE
+        // ════════════════════════════════════════════
+        async function submitProfile() {
+            const nextBtn = document.getElementById('nextBtn');
+            nextBtn.disabled = true;
+            nextBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Enregistrement...';
+
+            const token = AuthManager?.getCurrentUser()?.token;
+            if (!token) {
+                toast('Vous devez être connecté.', 'error');
+                nextBtn.disabled = false;
+                nextBtn.innerHTML = '<span>Publier mon profil</span> <i class="fa-solid fa-rocket"></i>';
+                return;
+            }
+
+            // Collecter les données
+            const services = [];
+            document.querySelectorAll('[id^="svc-"]').forEach(row => {
+                const n = row.querySelector('.svc-name')?.value.trim();
+                const p = row.querySelector('.svc-price')?.value.trim();
+                if (n) services.push({ name: n, price: p || '' });
+            });
+
+            const diplomes = [];
+            document.querySelectorAll('[id^="edu-"]').forEach(row => {
+                const title = row.querySelector('.edu-degree')?.value.trim();
+                const school = row.querySelector('.edu-school')?.value.trim();
+                const year = row.querySelector('.edu-year')?.value.trim();
+                if (title || school) diplomes.push({ title, school, year });
+            });
+
+            const profileData = {
+                name: document.getElementById('artisanName').value.trim(),
+                job: selectedCat,
+                location: document.getElementById('locationField').value.trim(),
+                latitude: document.getElementById('latField').value || null,
+                longitude: document.getElementById('lngField').value || null,
+                about: document.getElementById('aboutText').value.trim(),
+                services: services,
+                diplomes: diplomes
+            };
+
+            try {
+                // 1. Envoyer le profil texte
+                const resp = await fetch(`${AuthManager.apiUrl}/profile/update`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(profileData)
+                });
+                const result = await resp.json();
+
+                if (!resp.ok || result.status !== 'success') {
+                    throw new Error(result.message || 'Erreur lors de la mise à jour.');
+                }
+
+                // 2. Uploader les fichiers lourds separement (avatar + portfolio)
+                if (avatarFile || portfolioItems.some(item => item.file)) {
+                    const formData = new FormData();
+                    if (avatarFile) formData.append('avatar', avatarFile);
+                    portfolioItems.forEach(item => {
+                        if (item.file) formData.append('portfolio[]', item.file);
+                    });
+                    const uploadResp = await fetch(`${AuthManager.apiUrl}/profile/update`, {
+                        method: 'POST',
+                        headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' },
+                        body: formData
+                    });
+                    const uploadResult = await uploadResp.json();
+                    if (!uploadResp.ok || uploadResult.status !== 'success') {
+                        throw new Error(uploadResult.message || 'Erreur lors de l upload des fichiers.');
+                    }
+                }
+
+                // 3. Mettre à jour le cache local
+                if (AuthManager.refreshCurrentUser) await AuthManager.refreshCurrentUser();
+
+                // 4. Afficher la page de succès
+                localStorage.removeItem('ac_wizard');
+                goToStep(6);
+                renderPreview();
+
+            } catch (err) {
+                toast(err.message || 'Une erreur est survenue.', 'error');
+                nextBtn.disabled = false;
+                nextBtn.innerHTML = '<span>Publier mon profil</span> <i class="fa-solid fa-rocket"></i>';
+            }
+        }
+
+        // ════════════════════════════════════════════
+        //  STEP 6 : PREVIEW
+        // ════════════════════════════════════════════
+        function renderPreview() {
+            const card = document.getElementById('previewCard');
+            const artName = document.getElementById('artisanName').value.trim() || 'Artisan';
+            const catName = selectedCat || 'Artisan';
+            const about = document.getElementById('aboutText').value.trim();
+            const loc = document.getElementById('locationField').value.trim();
+            const avatarSrc = avatarDataUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(artName)}&background=2563eb&color=fff&size=128`;
+
+            const services = [];
+            document.querySelectorAll('.svc-name').forEach((inp, i) => {
+                const n = inp.value.trim();
+                const p = document.querySelectorAll('.svc-price')[i]?.value || '';
+                if (n) services.push({ name: n, price: p });
+            });
+
+            const educations = [];
+            document.querySelectorAll('[id^="edu-"]').forEach(row => {
+                const s = row.querySelector('.edu-school')?.value || '';
+                const d = row.querySelector('.edu-degree')?.value || '';
+                const y = row.querySelector('.edu-year')?.value || '';
+                if (s || d) educations.push({ school: s, degree: d, year: y });
+            });
+
+            const images = portfolioItems.filter(p => !p.type || p.type.startsWith('image/'));
+
+            card.innerHTML = `
+        <div class="bg-gradient-to-r from-primary-700 to-primary-500 h-24 relative">
+            <img src="${avatarSrc}" class="absolute -bottom-8 left-6 w-16 h-16 rounded-full border-4 border-white object-cover shadow-md">
+        </div>
+        <div class="pt-10 px-6 pb-4">
+            <div class="flex items-center gap-2 flex-wrap mb-1">
+                <h3 class="text-base font-bold text-gray-900 font-heading">${artName}</h3>
+                <span class="inline-flex items-center gap-1 bg-amber-100 text-amber-700 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                    <i class="fa-solid fa-clock text-[9px]"></i> En vérification
+                </span>
+            </div>
+            <p class="text-xs text-gray-500 font-medium">${catName}${loc ? ' · <i class="fa-solid fa-location-dot mr-0.5"></i>' + loc : ''}</p>
+        </div>
+        ${about ? `
+        <div class="px-6 pb-4">
+            <h4 class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">À propos</h4>
+            <p class="text-xs text-gray-600 leading-relaxed">${about.substring(0, 200)}${about.length > 200 ? '…' : ''}</p>
+        </div>` : ''}
+        ${services.length ? `
+        <div class="px-6 pb-4 border-t border-gray-100 pt-4">
+            <h4 class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Prestations</h4>
+            <div class="space-y-1.5">
+                ${services.map(s => `
+                <div class="flex justify-between items-center text-xs">
+                    <span class="text-gray-700">${s.name}</span>
+                    <span class="font-semibold text-primary-600">${s.price || 'Sur devis'}</span>
+                </div>`).join('')}
+            </div>
+        </div>` : ''}
+        ${educations.length ? `
+        <div class="px-6 pb-4 border-t border-gray-100 pt-4">
+            <h4 class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Formation</h4>
+            <div class="space-y-1.5">
+                ${educations.map(e => `
+                <div class="flex items-start gap-2">
+                    <i class="fa-solid fa-graduation-cap text-primary-600 text-[10px] mt-0.5 shrink-0"></i>
+                    <div>
+                        <p class="text-xs font-medium text-gray-700">${e.degree || 'Formation'}</p>
+                        <p class="text-[10px] text-gray-500">${e.school}${e.year ? ' · ' + e.year : ''}</p>
+                    </div>
+                </div>`).join('')}
+            </div>
+        </div>` : ''}
+        ${images.length ? `
+        <div class="px-6 pb-4 border-t border-gray-100 pt-4">
+            <h4 class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Réalisations (${images.length})</h4>
+            <div class="grid grid-cols-3 gap-2">
+                ${images.slice(0, 6).map(p => `<img src="${p.src}" class="w-full h-14 object-cover rounded-lg">`).join('')}
+            </div>
+        </div>` : ''}
+    `;
+        }
+
+        // ════════════════════════════════════════════
+        //  LOCALSTORAGE — AUTOSAVE (sans Base64 !)
+        // ════════════════════════════════════════════
+        function saveProgress() {
+            // IMPORTANT : on n'enregistre JAMAIS avatarDataUrl ni portfolioItems en localStorage
+            // (risque de QuotaExceededError à cause de la taille des données Base64)
+            // Ces données restent en mémoire vive (variables JS) le temps du wizard.
+            const diplomes = [];
+            document.querySelectorAll('[id^="edu-"]').forEach(row => {
+                const title = row.querySelector('.edu-degree')?.value.trim();
+                const school = row.querySelector('.edu-school')?.value.trim();
+                const year = row.querySelector('.edu-year')?.value.trim();
+                if (title || school) diplomes.push({ title, school, year });
+            });
+            const services = [];
+            document.querySelectorAll('.svc-name').forEach((inp, i) => {
+                const n = inp.value.trim();
+                const p = document.querySelectorAll('.svc-price')[i]?.value || '';
+                if (n) services.push({ name: n, price: p });
+            });
+            const data = {
+                step: currentStep,
+                name: document.getElementById('artisanName')?.value || '',
+                cat: selectedCat,
+                loc: document.getElementById('locationField')?.value || '',
+                lat: document.getElementById('latField')?.value || '',
+                lng: document.getElementById('lngField')?.value || '',
+                about: document.getElementById('aboutText')?.value || '',
+                billing: billingMode,
+                diplomes,
+                services
+                // avatarDataUrl et portfolioItems : NON sauvegardés en localStorage
+            };
+            try { localStorage.setItem('ac_wizard', JSON.stringify(data)); } catch (e) {
+                console.warn('localStorage plein — progression non sauvegardée.');
+            }
+        }
+
+        function loadProgress() {
+            try {
+                const raw = localStorage.getItem('ac_wizard');
+                if (!raw) return;
+                const d = JSON.parse(raw);
+                if (d.name) document.getElementById('artisanName').value = d.name;
+                if (d.cat) { selectedCat = d.cat; document.querySelectorAll('.cat-card').forEach(c => { if (c.dataset.value === d.cat) c.classList.add('selected'); }); }
+                if (d.loc) document.getElementById('locationField').value = d.loc;
+                if (d.lat) document.getElementById('latField').value = d.lat;
+                if (d.lng) document.getElementById('lngField').value = d.lng;
+                if (d.about) { document.getElementById('aboutText').value = d.about; updateAboutCounter(); }
+                if (d.billing) { billingMode = d.billing; selectBilling(d.billing); }
+                // Restaurer les diplômes (objets complexes)
+                if (d.diplomes && d.diplomes.length > 0) {
+                    d.diplomes.forEach(deg => {
+                        if (typeof deg === 'string') addEducation(deg); // Retrocompatibilité
+                        else addEducation(deg.title, deg.school, deg.year);
+                    });
+                }
+                // Restaurer les services
+                if (d.services && d.services.length > 0) {
+                    d.services.forEach(s => addService(s.name, s.price));
+                }
+                // Note : avatarDataUrl et portfolioItems ne sont PAS restaurés (ils ne sont pas sauvegardés)
+                if (d.step && d.step > 1) {
+                    toast('Progression restaurée depuis la dernière session.', 'info');
+                }
+            } catch (e) { }
+        }
+
+        // ════════════════════════════════════════════
+        //  HELPERS
+        // ════════════════════════════════════════════
+        function shake(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.style.animation = 'none';
+            el.offsetHeight;
+            el.style.animation = 'shake 0.4s ease-in-out';
+            setTimeout(() => el.style.animation = '', 400);
+        }
+
+        function toast(msg, type = 'info', duration = 3500) {
+            const icons = { info: 'fa-circle-info', success: 'fa-circle-check', warning: 'fa-triangle-exclamation', error: 'fa-circle-xmark' };
+            const t = document.createElement('div');
+            t.className = `toast ${type}`;
+            t.innerHTML = `<i class="fa-solid ${icons[type]} shrink-0"></i><span>${msg}</span>`;
+            document.getElementById('toastContainer').appendChild(t);
+            setTimeout(() => {
+                t.style.animation = 'toastOut .3s ease forwards';
+                setTimeout(() => t.remove(), 300);
+            }, duration);
+        }
+
+        function resetWizard() {
+            currentStep = 1; selectedCat = ''; billingMode = 'fixed'; portfolioItems = []; avatarDataUrl = '';
+            document.getElementById('artisanName').value = '';
+            document.getElementById('avatarPreview').src = '';
+            document.getElementById('avatarPreview').classList.add('hidden');
+            document.getElementById('avatarPlaceholder').classList.remove('hidden');
+            document.getElementById('catSearch').value = '';
+            document.querySelectorAll('.cat-card').forEach(c => { c.classList.remove('selected'); c.style.display = ''; });
+            document.getElementById('customCat').value = '';
+            document.getElementById('locationField').value = '';
+            document.getElementById('latField').value = '';
+            document.getElementById('lngField').value = '';
+            document.getElementById('locStatus').textContent = '';
+            document.getElementById('aboutText').value = '';
+            updateAboutCounter();
+            document.getElementById('servicesList').innerHTML = '';
+            document.getElementById('educationList').innerHTML = '';
+            document.getElementById('eduEmpty').style.display = 'block';
+            document.getElementById('portGrid').innerHTML = '';
+            document.getElementById('portEmpty').style.display = 'block';
+            selectBilling('fixed');
+            addService();
+            localStorage.removeItem('ac_wizard');
+            document.getElementById('wizNav').style.display = 'flex';
+            goToStep(1);
+        }
+
+        // Keyboard
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Enter' && !e.target.matches('textarea') && !e.target.matches('select')) {
+                e.preventDefault(); nextStep();
+            }
+        });
+
+        // ════════════════════════════════════════════
+        //  INIT
+        // ════════════════════════════════════════════
+        document.addEventListener('DOMContentLoaded', () => {
+            addService();
+            loadProgress();
+            updateUI();
+        });
+    </script>
 </body>
+
 </html>

@@ -4,164 +4,185 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Twilio\Rest\Client;
+use App\Models\Reservation;
+use App\Models\User;
+use Illuminate\Support\Facades\Validator;
 
 class ReservationController extends Controller
 {
+    /**
+     * Liste des réservations (filtrées par rôle)
+     */
     public function index(Request $request)
     {
         $user = $request->user();
-        
-        $query = DB::table('reservations')
-            ->join('users as artisans', 'reservations.artisan_id', '=', 'artisans.id')
-            ->select('reservations.*', 'artisans.name as artisan_name', 'artisans.job as artisan_job');
+        $query = Reservation::with(['artisanUser', 'clientUser', 'contrats']);
+        $role = $request->query('role') ?: $request->input('role');
 
-        if ($user->account_type === 'artisan') {
+        if ($role === 'client') {
+            if (!$user->isClient()) {
+                return response()->json(['success' => false, 'message' => 'Profil client requis.'], 403);
+            }
+
+            $query->where('client_id', $user->id);
+        } elseif ($role === 'artisan') {
+            if (!$user->isArtisan()) {
+                return response()->json(['success' => false, 'message' => 'Profil artisan requis.'], 403);
+            }
+
+            $query->where('artisan_id', $user->id);
+        } elseif ($user->isArtisan()) {
             $query->where('artisan_id', $user->id);
         } else {
             $query->where('client_id', $user->id);
         }
 
-        $reservations = $query->orderBy('created_at', 'desc')->get();
-
-        return response()->json($reservations);
+        return response()->json($query->orderBy('created_at', 'desc')->get());
     }
-    // Cette fonction sera déclenchée à la soumission du formulaire
+
+    /**
+     * Détails d'une réservation avec contrats
+     */
+    public function show(Request $request, $id)
+    {
+        $user = $request->user();
+        $reservation = Reservation::with(['artisanUser', 'clientUser', 'contrats.contrePropositions', 'messages'])
+            ->findOrFail($id);
+
+        if ($user->id !== $reservation->artisan_id && $user->id !== $reservation->client_id) {
+            return response()->json(['success' => false, 'message' => 'Non autorisé.'], 403);
+        }
+
+        return response()->json(['success' => true, 'reservation' => $reservation]);
+    }
+
+    /**
+     * Création d'une réservation (Demande de devis initiale)
+     */
     public function store(Request $request)
     {
-        // 1. Validation des données
-        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
-            'address_street' => 'required|string',
-            'address_city' => 'required|string',
+        $validator = Validator::make($request->all(), [
+            'artisan_id' => 'required|exists:artisans,user_id',
             'problem_description' => 'required|string',
-            'artisan_id' => 'required|exists:users,id',
+            'address_city' => 'required|string',
+            'address_street' => 'nullable|string',
         ]);
 
         if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Données manquantes ou invalides.',
-                'errors' => $validator->errors()
-            ], 422);
+            return response()->json(['success' => false, 'errors' => $validator->errors()], 422);
         }
 
-        $data = $request->all();
+        $artisan = \App\Models\Artisan::where('user_id', $request->artisan_id)->first();
+        if (!$artisan || $artisan->kyc_status !== 'verified' || $artisan->badge_level < 1) {
+            return response()->json(['success' => false, 'message' => 'Cet artisan n\'est pas certifié ou n\'est plus disponible pour recevoir des réservations.'], 400);
+        }
 
-        // 2. On insère la nouvelle réservation dans notre base MySQL
-        try {
-            $booking_date = $data['booking_date'] ?? '2026-06-01';
-            // Conversion basique si format français
-            if (str_contains($booking_date, ' Juin')) {
-                $booking_date = '2026-06-01';
-            }
+        // Vérifier s'il existe déjà une réservation/discussion non terminée entre ce client et cet artisan
+        \App\Models\Client::firstOrCreate(['user_id' => $request->user()->id]);
+        \App\Models\Solde::firstOrCreate(
+            ['user_id' => $request->user()->id, 'contexte' => 'client'],
+            ['solde_disponible' => 0, 'solde_bloque' => 0]
+        );
 
-            $reservationId = DB::table('reservations')->insertGetId([
-                'client_id' => $request->user()->id, 
-                'artisan_id' => $data['artisan_id'],
-                'address_street' => $data['address_street'],
-                'address_city' => $data['address_city'],
-                'address_postal_code' => $data['address_postal_code'] ?? null,
-                'problem_description' => $data['problem_description'],
-                'media_urls' => null,
-                'booking_date' => $booking_date, 
-                'booking_time' => $data['booking_time'] ?? '14:00',
-                'service_type' => $data['service_type'] ?? 'Service général',
-                'price_base' => 20000,
-                'price_travel' => 2500,
-                'price_platform' => 600,
-                'price_total' => 23100,
-                'status' => 'en_attente_artisan',
-                'created_at' => now(),
-                'updated_at' => now(),
+        $existingReservation = Reservation::where('client_id', $request->user()->id)
+            ->where('artisan_id', $request->artisan_id)
+            ->whereIn('statut', ['en_attente', 'confirmee', 'en_cours']) 
+            ->first();
+
+        if ($existingReservation) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Discussion existante récupérée.',
+                'reservation' => $existingReservation
             ]);
-        } catch (\Exception $e) {
-            \Log::error("Erreur insertion réservation: " . $e->getMessage());
-            return response()->json([
-                'success' => false,
-                'message' => 'Impossible d\'enregistrer la réservation en base de données.',
-                'debug' => $e->getMessage()
-            ], 500);
         }
 
-            // 3. ENVOI DU MESSAGE WHATSAPP VIA TWILIO
-        try {
-            $sid = env('TWILIO_SID');
-            $token = env('TWILIO_TOKEN');
-            $from = env('TWILIO_WHATSAPP_FROM'); // Doit commencer par "whatsapp:"
-            
-            // Pour ta démonstration : on récupère toujours le DERNIER artisan inscrit
-            // Ainsi, le compte que tu viens de créer recevra systématiquement la notification WhatsApp.
-            // Dans une vraie app en production, on utiliserait : $artisanId = $data['artisan_id'] ?? 2;
-            $artisan = \App\Models\User::where('account_type', 'artisan')->orderBy('id', 'desc')->first();
-            
-            // On vérifie que l'artisan existe et possède un numéro WhatsApp, avec un format de base
-            $raw_number = $artisan && $artisan->whatsapp_number ? $artisan->whatsapp_number : '+22997527112';
-            
-            // Nettoyage: on s'assure d'avoir un format international correct sans espaces
-            $clean_number = preg_replace('/[^0-9\+]/', '', $raw_number);
-            if (!str_starts_with($clean_number, '+')) {
-                // Si on a un numéro local à 8 chiffres (par ex au Bénin), on ajoute le préfixe
-                $clean_number = '+229' . ltrim($clean_number, '0');
-            }
-            
-            $artisan_phone = 'whatsapp:' . $clean_number;
-            
-            // On vérifie que tes clés Twilio sont bien là avant d'essayer d'envoyer
-            if(!empty($sid) && !empty($token)) {
-                $twilio = new Client($sid, $token);
-                
-                $message_body = "👋 *Nouvelle Demande de Service* (ArtisanConnect)\n\n"
-                              . "📍 *Lieu:* " . ($data['address_city'] ?? 'Cotonou') . "\n"
-                              . "⚠️ *Problème:* " . ($data['problem_description'] ?? 'Aucun') . "\n"
-                              . "💰 *Total Estimé:* 23 100 FCFA\n\n"
-                              . "Répondez *OUI* pour accepter ou *NON* pour refuser.";
-                
-                $twilio->messages->create(
-                    $artisan_phone,
-                    [
-                        "from" => $from,
-                        "body" => $message_body
-                    ]
-                );
-            }
-        } catch (\Exception $e) {
-            // Si Twilio échoue (mauvaises clés par exemple), on n'arrête pas le code, on trace juste l'erreur
-            \Log::error("Erreur Twilio: " . $e->getMessage());
-        }
+        $reservation = Reservation::create([
+            'client_id' => $request->user()->id,
+            'artisan_id' => $request->artisan_id,
+            'address_street' => $request->address_street,
+            'address_city' => $request->address_city,
+            'problem_description' => $request->problem_description,
+            'booking_date' => $request->booking_date ?? now()->addDays(1),
+            'booking_time' => $request->booking_time ?? '09:00',
+            'statut' => 'en_attente',
+            'price_total' => 0, 
+        ]);
 
-        // 4. On répond "Succès" à la page HTML !
+        // 1. Message système + 2. Notification interne + 3. Push notification
+        $this->notifyArtisanNewBooking($reservation, $request->user());
+
         return response()->json([
             'success' => true,
-            'message' => 'La réservation est enregistrée ! En attente de l\'artisan.',
-            'reservation_id' => $reservationId
+            'message' => 'Demande envoyée avec succès !',
+            'reservation' => $reservation
         ]);
     }
+
+    /**
+     * Mise à jour du statut
+     */
     public function updateStatus(Request $request, $id)
     {
+        $reservation = Reservation::findOrFail($id);
         $user = $request->user();
-        $status = $request->input('status');
 
-        $validStatuses = ['en_attente_artisan', 'acceptee', 'refusee', 'payee', 'terminee', 'completed', 'cancelled', 'confirmed'];
-        if (!in_array($status, $validStatuses)) {
-            return response()->json(['success' => false, 'message' => 'Statut invalide.'], 422);
+        // Sécurité
+        if ($user->id !== $reservation->artisan_id && $user->id !== $reservation->client_id) {
+            return response()->json(['success' => false, 'message' => 'Non autorisé.'], 403);
         }
 
-        $reservation = DB::table('reservations')->where('id', $id)->first();
-        if (!$reservation) {
-            return response()->json(['success' => false, 'message' => 'Réservation introuvable.'], 404);
+        $reservation->update(['status' => $request->status]);
+
+        return response()->json(['success' => true, 'message' => 'Statut mis à jour.']);
+    }
+
+    /**
+     * Envoie les 3 notifications après création d'une réservation :
+     * 1. Message système dans la messagerie (fil de discussion)
+     * 2. Notification interne + broadcast (cloche du dashboard)
+     * 3. Push notification (notification navigateur)
+     */
+    private function notifyArtisanNewBooking(Reservation $reservation, $client)
+    {
+        try {
+            $artisanUser = $reservation->artisanUser;
+            if (!$artisanUser) return;
+
+            $clientName = $client->name ?? 'Un client';
+            $city       = $reservation->address_city ?? 'Non précisée';
+            $date       = $reservation->booking_date
+                            ? \Carbon\Carbon::parse($reservation->booking_date)->translatedFormat('d F Y')
+                            : 'À confirmer';
+            $time       = $reservation->booking_time ?? '–';
+            $desc       = $reservation->problem_description ?? '–';
+
+            // ── 1. MESSAGE SYSTÈME dans la messagerie ────────────────────────
+            $systemText = "📋 Nouvelle demande de réservation\n"
+                        . "👤 Client : {$clientName}\n"
+                        . "📅 Date souhaitée : {$date}\n"
+                        . "🕐 Créneau : {$time}\n"
+                        . "📍 Ville : {$city}\n"
+                        . "🔧 Description : {$desc}\n\n"
+                        . "Veuillez répondre à ce client pour proposer votre devis.";
+
+            \App\Models\Message::sendSystemMessage($reservation, $systemText);
+
+            // ── 2. NOTIFICATION INTERNE + BROADCAST + 3. PUSH NOTIFICATION ───
+            $notifTitle   = "📬 Nouvelle demande de {$clientName}";
+            $notifMessage = "Un client souhaite vos services pour : {$desc}. Répondez pour proposer un devis.";
+            $notifUrl     = '/dashboard-artisan.html#messages';
+
+            $artisanUser->notify(new \App\Notifications\GeneralNotification(
+                $notifTitle,
+                $notifMessage,
+                $artisanUser->id,
+                $notifUrl,
+                $reservation->id
+            ));
+
+        } catch (\Exception $e) {
+            \Log::error('Erreur notification nouvelle réservation: ' . $e->getMessage());
         }
-
-        // Seul l'artisan concerné peut changer le statut (ou le client pour annuler)
-        if ($user->account_type === 'artisan' && $reservation->artisan_id != $user->id) {
-            return response()->json(['success' => false, 'message' => 'Action non autorisée.'], 403);
-        }
-
-        DB::table('reservations')->where('id', $id)->update([
-            'status' => $status,
-            'updated_at' => now(),
-        ]);
-
-        return response()->json(['success' => true, 'message' => 'Statut mis à jour avec succès.']);
     }
 }

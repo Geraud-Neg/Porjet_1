@@ -35,7 +35,7 @@ class WhatsAppWebhookController extends Controller
 
         if ($body === 'OUI' || $body === 'OUI ') {
             $newStatus = 'acceptee';
-            $replyMessage = "✅ *Génial !* Vous avez accepté l'intervention.\nLe client vient d'être notifié pour régler l'acompte.\nNous vous recontacterons dès que le paiement sera sécurisé.";
+            $replyMessage = "✅ *Génial !* Vous avez accepté l'intervention.\nLe client vient d'être notifié pour effectuer le paiement sécurisé (montant total en escrow).\nNous vous recontacterons dès que le paiement sera sécurisé.";
         } elseif ($body === 'NON' || $body === 'NON ') {
             $newStatus = 'refusee';
             $replyMessage = "❌ *C'est noté.* Vous avez refusé cette demande d'intervention.\nLe client sera informé et réorienté vers un autre artisan.";

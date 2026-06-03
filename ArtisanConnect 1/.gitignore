@@ -8,4 +8,4 @@ artisanConnectBackend/.env
 artisanConnectBackend/vendor/
 artisanConnectBackend/node_modules/
 *.bat
-ArtisanConnect_PRD.md
+*.md

@@ -8,7 +8,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="js/tailwind-config.js"></script>
-    <script src="js/auth-v2.js?v=700"></script>
+    <script src="js/auth-v2.js?v=4"></script>
+    <script src="js/auth-modal-shared.js?v=4"></script>
     <script src="js/favorites-manager.js?v=700"></script>
     <script src="js/booking-manager.js?v=700"></script>
     <script src="js/artisans-data.js?v=700"></script>
@@ -93,23 +94,11 @@
                         <h2 class="text-xl font-bold text-gray-900 mb-6 border-b border-gray-100 pb-4">Quand avez-vous besoin du service ?</h2>
                         
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
-                            <!-- Calendrier -->
+                            <!-- Date Input -->
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 mb-3">Sélectionner une date</label>
-                                <div class="bg-gray-50 p-4 rounded-xl border border-gray-200">
-                                    <div class="flex justify-between items-center mb-4 px-2">
-                                        <span id="current-month-display" class="font-bold text-gray-900 text-sm capitalize">Mois Année</span>
-                                        <div class="flex space-x-2">
-                                            <button type="button" onclick="changeMonth(-1)" class="p-1 hover:bg-white rounded shadow-sm text-gray-400"><i class="fa-solid fa-chevron-left text-xs"></i></button>
-                                            <button type="button" onclick="changeMonth(1)" class="p-1 hover:bg-white rounded shadow-sm text-gray-400"><i class="fa-solid fa-chevron-right text-xs"></i></button>
-                                        </div>
-                                    </div>
-                                    <div class="grid grid-cols-7 gap-1 text-center text-[10px] mb-2 uppercase tracking-tighter">
-                                        <div class="text-gray-400 font-bold">Lun</div><div class="text-gray-400 font-bold">Mar</div><div class="text-gray-400 font-bold">Mer</div><div class="text-gray-400 font-bold">Jeu</div><div class="text-gray-400 font-bold">Ven</div><div class="text-gray-400 font-bold">Sam</div><div class="text-gray-400 font-bold">Dim</div>
-                                    </div>
-                                    <div class="grid grid-cols-7 gap-1 text-center text-sm" id="booking-calendar">
-                                        <!-- Généré dynamiquement par JS -->
-                                    </div>
+                                <div class="relative">
+                                    <input type="date" id="booking_date" class="input-field">
                                 </div>
                             </div>
 
@@ -118,14 +107,16 @@
                                 <label class="block text-sm font-medium text-gray-700 mb-3">Heure souhaitée</label>
                                 <div class="space-y-3">
                                     <select id="booking_time_select" class="input-field appearance-none bg-white">
-                                        <option>08:00 - 09:00</option>
-                                        <option>09:00 - 10:00</option>
-                                        <option>10:00 - 11:00</option>
-                                        <option>11:00 - 12:00</option>
-                                        <option selected>14:00 - 15:00</option>
-                                        <option>15:00 - 16:00</option>
-                                        <option>16:00 - 17:00</option>
-                                        <option>17:00 - 18:00</option>
+                                        <option value="Dès que possible">Dès que possible / Urgent</option>
+                                        <option value="Créneau flexible">Plage horaire flexible (À convenir)</option>
+                                        <option value="08:00 - 09:00">Matin (08:00 - 09:00)</option>
+                                        <option value="09:00 - 10:00">Matin (09:00 - 10:00)</option>
+                                        <option value="10:00 - 11:00">Matin (10:00 - 11:00)</option>
+                                        <option value="11:00 - 12:00">Matin (11:00 - 12:00)</option>
+                                        <option value="14:00 - 15:00" selected>Après-midi (14:00 - 15:00)</option>
+                                        <option value="15:00 - 16:00">Après-midi (15:00 - 16:00)</option>
+                                        <option value="16:00 - 17:00">Après-midi (16:00 - 17:00)</option>
+                                        <option value="17:00 - 18:00">Soir (17:00 - 18:00)</option>
                                     </select>
                                     <p class="text-xs text-gray-500 flex items-center">
                                         <i class="fa-solid fa-circle-info mr-2 text-primary"></i>
@@ -172,38 +163,6 @@
                                 <textarea id="problem_description" class="input-field" rows="4" placeholder="Veuillez décrire le plus précisément possible le problème rencontré (ex: Fuite sous évier, tuyau apparent)..."></textarea>
                             </div>
 
-                            <div class="mb-6">
-                                <label class="block text-sm font-medium text-gray-700 mb-2">Ajouter des médias (Photos ou Vidéos)</label>
-                                
-                                <div class="grid grid-cols-3 gap-3">
-                                    <!-- Option 1: Appareil photo arrière -->
-                                    <div class="border-2 border-dashed border-primary bg-blue-50 rounded-lg p-4 flex flex-col items-center justify-center hover:bg-blue-100 transition-smooth cursor-pointer text-center group shadow-sm" onclick="openCamera('environment')">
-                                        <i class="fa-solid fa-camera text-2xl text-primary mb-2 group-hover:scale-110 transition-transform duration-300"></i>
-                                        <p class="text-xs font-bold text-primary">Caméra</p>
-                                        <p class="text-[10px] text-blue-400 mt-0.5">Arrière</p>
-                                    </div>
-
-                                    <!-- Option 2: Selfie (Avant) -->
-                                    <div class="border-2 border-dashed border-green-500 bg-green-50 rounded-lg p-4 flex flex-col items-center justify-center hover:bg-green-100 transition-smooth cursor-pointer text-center group shadow-sm" onclick="openCamera('user')">
-                                        <i class="fa-solid fa-camera-rotate text-2xl text-green-500 mb-2 group-hover:scale-110 transition-transform duration-300"></i>
-                                        <p class="text-xs font-bold text-green-600">Selfie</p>
-                                        <p class="text-[10px] text-green-400 mt-0.5">Avant</p>
-                                    </div>
-                                    
-                                    <!-- Option 3: Galerie d'images -->
-                                    <div class="border-2 border-dashed border-gray-300 bg-gray-50 rounded-lg p-4 flex flex-col items-center justify-center hover:bg-gray-100 transition-smooth cursor-pointer text-center group shadow-sm" onclick="document.getElementById('photo-upload').click()">
-                                        <i class="fa-solid fa-images text-2xl text-gray-400 mb-2 group-hover:scale-110 transition-transform duration-300"></i>
-                                        <p class="text-xs font-bold text-gray-700">Galerie</p>
-                                        <p class="text-[10px] text-gray-500 mt-0.5">Fichiers (max 20Mo)</p>
-                                    </div>
-                                </div>
-
-                                <input type="file" id="photo-upload" multiple accept="image/*, video/*" class="hidden">
-                                
-                                <!-- Preview container -->
-                                <div id="image-preview-container" class="flex flex-wrap gap-4 mt-4 empty:mt-0"></div>
-                            </div>
-
                             <div class="flex justify-between items-center mt-8 pt-6 border-t border-gray-100">
                                 <button type="button" class="btn-outline" onclick="window.history.back()">Retour</button>
                                 <button type="button" class="btn-primary" onclick="submitReservation()">Envoyer la demande <i class="fa-solid fa-paper-plane ml-2"></i></button>
@@ -240,30 +199,10 @@
                             </div>
                         </div>
 
-                        <!-- Price -->
-                        <div class="space-y-3 mb-6">
-                            <div class="flex justify-between text-sm">
-                                <span class="text-gray-500" id="booking-price-label">Tarif estimé (Base)</span>
-                                <span class="font-medium text-gray-900" id="booking-price-base">20 000 FCFA</span>
-                            </div>
-                            <div class="flex justify-between text-sm">
-                                <span class="text-gray-500">Frais de déplacement</span>
-                                <span class="font-medium text-gray-900">2 500 FCFA</span>
-                            </div>
-                            <div class="flex justify-between text-sm">
-                                <span class="text-gray-500">Frais de service (Plateforme)</span>
-                                <span class="font-medium text-gray-900">600 FCFA</span>
-                            </div>
-                        </div>
-
-                        <div class="flex justify-between items-center pt-4 border-t border-gray-300">
-                            <span class="font-bold text-gray-900">Total estimé</span>
-                            <span class="font-bold text-xl text-secondary" id="booking-price-total">23 500 FCFA</span>
-                        </div>
-                        
+                        <!-- Price Info -->
                         <div class="mt-6 bg-blue-50 p-3 rounded-lg border border-blue-100 flex items-start">
                             <i class="fa-solid fa-info-circle text-primary mt-1 mr-2 text-lg"></i>
-                            <p class="text-xs text-primary font-medium">Vous ne payez rien maintenant. L'artisan doit d'abord accepter votre demande. Vous paierez l'acompte (30%) ensuite pour sécuriser la réservation.</p>
+                            <p class="text-xs text-primary font-medium">Vous ne payez rien maintenant. L'artisan doit d'abord vous proposer un devis. Vous validerez ensuite pour sécuriser la réservation.</p>
                         </div>
                     </div>
 
@@ -281,61 +220,14 @@
                     <i class="fa-solid fa-check text-4xl text-green-500"></i>
                 </div>
                 <h3 class="text-2xl font-bold font-poppins text-gray-900 mb-2">Demande Envoyée !</h3>
-                <p class="text-gray-600 mb-8">Votre demande a été transmise à l'artisan. Vous serez notifié de sa réponse pour régler l'acompte.</p>
-                <a href="dashboard-client.html" class="btn-primary w-full block">Suivre ma réservation</a>
+                <p class="text-gray-600 mb-2">Votre demande a été transmise à l'artisan.</p>
+                <p class="text-gray-500 text-sm mb-8">Un message a été créé dans votre espace de discussion. L'artisan va vous contacter pour vous proposer son devis.</p>
+                <a href="dashboard-client.html#messages" class="btn-primary w-full block">Voir la messagerie <i class="fa-solid fa-comments ml-2"></i></a>
             </div>
         </div>
-    </div>
-
-    <!-- Modal in-app Camera -->
-    <div id="camera-modal" class="fixed inset-0 bg-black bg-opacity-95 z-[200] hidden flex-col items-center justify-center">
-        <div class="bg-white w-full max-w-md h-full sm:h-auto sm:max-h-[85vh] sm:rounded-xl shadow-2xl flex flex-col overflow-hidden">
-            <!-- Header bar -->
-            <div class="flex justify-between items-center p-4 bg-white z-10 shrink-0">
-                <h3 class="font-bold text-gray-900" id="camera-modal-title">Prise de média</h3>
-                <button type="button" class="text-gray-500 hover:text-red-500 transition-smooth p-2" onclick="closeCamera()">
-                    <i class="fa-solid fa-times text-xl"></i>
-                </button>
-            </div>
-            
-            <!-- Video frame -->
-            <div class="relative bg-black flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden">
-                <video id="camera-video" autoplay playsinline class="w-full h-full object-cover"></video>
-                <!-- Recording indicator -->
-                <div id="recording-indicator" class="hidden absolute top-6 left-1/2 transform -translate-x-1/2 items-center bg-black bg-opacity-70 rounded-full px-5 py-2 z-50 shadow-lg">
-                    <div class="w-4 h-4 rounded-full bg-red-500 animate-pulse mr-3 shadow-[0_0_8px_rgba(239,68,68,0.8)]"></div>
-                    <span class="text-white text-sm font-bold tracking-wider" id="recording-time">REC</span>
-                </div>
-            </div>
-
-            <!-- Controls area -->
-            <div class="bg-gray-100 shrink-0 flex flex-col z-10 border-t border-gray-200">
-                <!-- Toggle Mode -->
-                <div class="flex justify-center border-b border-gray-200">
-                    <button id="mode-photo" class="text-primary font-bold text-sm px-6 py-3 border-b-2 border-primary transition-all" onclick="setCaptureMode('photo')">PHOTO</button>
-                    <button id="mode-video" class="text-gray-500 font-bold text-sm px-6 py-3 border-b-2 border-transparent hover:text-gray-700 transition-all" onclick="setCaptureMode('video')">VIDÉO</button>
-                </div>
-                
-                <div class="p-6 flex flex-col items-center justify-center pb-8">
-                    <!-- Capture Button -->
-                    <button type="button" id="capture-btn" class="w-20 h-20 rounded-full bg-white border-4 border-gray-300 flex items-center justify-center shadow-md transition-all active:scale-95 z-10" onclick="takeAction()">
-                        <div id="capture-btn-core" class="w-14 h-14 rounded-full bg-primary pointer-events-none transition-all"></div>
-                    </button>
-                    <!-- Helper Text -->
-                    <p id="capture-help-text" class="text-xs font-medium text-gray-500 mt-4 transition-all">Appuyez pour prendre la photo</p>
-                </div>
-            </div>
-        </div>
-        <canvas id="camera-canvas" class="hidden"></canvas>
-    </div>
-
-    <script>
-        // --- SÉCURITÉ CRITIQUE : BLOCAGE IMMÉDIAT ---
-        if (!AuthManager.isAuthenticated()) {
-            console.log("Accès refusé : Redirection vers auth.html");
-            window.location.replace('auth.html?type=register&redirect=booking.html');
-            // Cacher le body pour éviter tout flash de contenu
-            document.body.innerHTML = '<div style="height:100vh; display:flex; items-center; justify-content:center; font-family:sans-serif;"><h2>Redirection vers la page d\'inscription...</h2></div>';
+    </div>    <script>
+        // --- SÉCURITÉ : Vérification de l'accès ---
+        if (!AuthManager.checkPageAccess()) {
             throw new Error("Authentification requise");
         }
         // -------------------------------------------
@@ -344,118 +236,38 @@
         const modalContent = document.getElementById('modal-content');
         
         let currentBooking = null;
-        let selectedDateText = '';
-        let calendarDate = new Date(); // Date de référence pour l'affichage du calendrier
-
-        function generateCalendar() {
-            const calendarEl = document.getElementById('booking-calendar');
-            const monthDisplay = document.getElementById('current-month-display');
-            
-            calendarEl.innerHTML = '';
-            
-            // Affichage mois/année
-            const options = { month: 'long', year: 'numeric' };
-            monthDisplay.textContent = calendarDate.toLocaleDateString('fr-FR', options);
-            
-            const year = calendarDate.getFullYear();
-            const month = calendarDate.getMonth();
-            
-            // Premier jour du mois (0 = Dimanche, 1 = Lundi...)
-            let firstDay = new Date(year, month, 1).getDay();
-            // Ajuster pour que Lundi soit le premier (1) et Dimanche le dernier (7)
-            firstDay = firstDay === 0 ? 7 : firstDay;
-            
-            const daysInMonth = new Date(year, month + 1, 0).getDate();
-            const today = new Date();
-            today.setHours(0,0,0,0);
-
-            // Jours du mois précédent (pour combler la première ligne)
-            const daysInPrevMonth = new Date(year, month, 0).getDate();
-            for (let i = firstDay - 1; i > 0; i--) {
-                const dayDiv = document.createElement('div');
-                dayDiv.className = 'text-gray-200 py-2 text-xs';
-                dayDiv.textContent = daysInPrevMonth - i + 1;
-                calendarEl.appendChild(dayDiv);
-            }
-
-            // Jours du mois actuel
-            for (let day = 1; day <= daysInMonth; day++) {
-                const dateObj = new Date(year, month, day);
-                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-                
-                const dayDiv = document.createElement('div');
-                const isPast = dateObj < today;
-                
-                if (isPast) {
-                    dayDiv.className = 'text-gray-300 py-2 text-xs line-through cursor-not-allowed';
-                } else {
-                    dayDiv.className = 'py-2 cursor-pointer hover:bg-white hover:shadow-sm rounded transition-all date-slot';
-                    if (dateStr === selectedDateText) {
-                        dayDiv.classList.add('bg-primary', 'text-white', 'font-bold', 'shadow-md');
-                        dayDiv.classList.remove('hover:bg-white');
-                    }
-                    dayDiv.onclick = () => selectDate(dayDiv, dateStr);
-                }
-                
-                dayDiv.textContent = day;
-                calendarEl.appendChild(dayDiv);
-            }
-        }
-
-        function changeMonth(delta) {
-            calendarDate.setMonth(calendarDate.getMonth() + delta);
-            generateCalendar();
-        }
-
-        function selectDate(element, dateText) {
-            document.querySelectorAll('.date-slot').forEach(el => {
-                el.classList.remove('bg-primary', 'text-white', 'font-bold', 'shadow-md');
-                el.classList.add('hover:bg-white', 'hover:shadow-sm');
-            });
-            element.classList.add('bg-primary', 'text-white', 'font-bold', 'shadow-md');
-            element.classList.remove('hover:bg-white', 'hover:shadow-sm');
-            
-            selectedDateText = dateText;
-            
-            const dateObj = new Date(dateText);
-            const formattedDate = dateObj.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-            document.getElementById('summary-date').textContent = formattedDate;
-        }
 
         window.addEventListener('DOMContentLoaded', () => {
+            if (!AuthManager.checkPageAccess()) return;
             currentBooking = JSON.parse(sessionStorage.getItem('current_booking'));
             
-            // Initialiser la date par défaut (aujourd'hui ou demain si trop tard)
-            const initialDate = new Date();
-            initialDate.setDate(initialDate.getDate() + 1); // Par défaut demain
-            selectedDateText = initialDate.toISOString().split('T')[0];
+            const dateInput = document.getElementById('booking_date');
+            const timeSelect = document.getElementById('booking_time_select');
             
-            generateCalendar();
+            // Empêcher de réserver dans le passé (min = aujourd'hui)
+            const todayStr = new Date().toISOString().split('T')[0];
+            dateInput.min = todayStr;
+            
+            // Déterminer la date par défaut (demain)
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            const tomorrowStr = tomorrow.toISOString().split('T')[0];
+            dateInput.value = tomorrowStr;
             
             if (currentBooking) {
-                // Initialiser la date sélectionnée (par défaut ou depuis le profil si existant)
+                // Initialiser la date sélectionnée
                 if (currentBooking.date) {
-                    selectedDateText = currentBooking.date;
-                    // Chercher le slot de date correspondant et le marquer
-                    const slots = document.querySelectorAll('.date-slot');
-                    slots.forEach(slot => {
-                        if (slot.getAttribute('onclick') && slot.getAttribute('onclick').includes(selectedDateText)) {
-                            selectDate(slot, selectedDateText);
-                        }
-                    });
-                } else {
-                    // Date par défaut (le 4)
-                    const defaultDateEl = document.getElementById('selected-date-el');
-                    if(defaultDateEl) selectDate(defaultDateEl, '2026-06-04');
+                    dateInput.value = currentBooking.date;
                 }
+                
+                // Mettre à jour le résumé de date
+                updateSummaryDate(dateInput.value);
 
                 // Initialiser l'heure
                 if (currentBooking.time) {
-                    document.getElementById('booking_time_select').value = currentBooking.time;
-                    document.getElementById('summary-time').textContent = currentBooking.time;
-                } else {
-                    document.getElementById('summary-time').textContent = document.getElementById('booking_time_select').value;
+                    timeSelect.value = currentBooking.time;
                 }
+                document.getElementById('summary-time').textContent = timeSelect.value;
 
                 // Initialiser le service
                 document.getElementById('summary-service').textContent = currentBooking.service || 'Service général';
@@ -471,32 +283,30 @@
                 if (currentBooking.artisanAvatar) {
                     document.getElementById('booking-artisan-avatar').src = currentBooking.artisanAvatar;
                 }
-                
-                // Mettre à jour les prix
-                updatePrices();
+            } else {
+                updateSummaryDate(dateInput.value);
+                document.getElementById('summary-time').textContent = timeSelect.value;
             }
 
+            // Écouter les changements de date
+            dateInput.addEventListener('change', (e) => {
+                updateSummaryDate(e.target.value);
+            });
+
             // Écouter les changements d'heure
-            document.getElementById('booking_time_select').addEventListener('change', (e) => {
+            timeSelect.addEventListener('change', (e) => {
                 document.getElementById('summary-time').textContent = e.target.value;
             });
         });
 
-        function updatePrices() {
-            if (!currentBooking || !currentBooking.artisanPrice) return;
-
-            let basePriceStr = currentBooking.artisanPrice.replace(/[^0-9]/g, '');
-            let basePriceNum = basePriceStr ? parseInt(basePriceStr, 10) : 0;
-            
-            if (basePriceNum === 0 || currentBooking.artisanPrice.toLowerCase().includes('devis')) {
-                document.getElementById('booking-price-base').textContent = 'Sur Devis';
-                document.getElementById('booking-price-total').textContent = 'Sur Devis';
-            } else {
-                let total = basePriceNum + 2500 + 600;
-                document.getElementById('booking-price-base').textContent = basePriceNum.toLocaleString('fr-FR') + ' FCFA';
-                document.getElementById('booking-price-total').textContent = total.toLocaleString('fr-FR') + ' FCFA';
-                currentBooking.computedTotal = total;
+        function updateSummaryDate(dateText) {
+            if (!dateText) {
+                document.getElementById('summary-date').textContent = '...';
+                return;
             }
+            const dateObj = new Date(dateText);
+            const formattedDate = dateObj.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+            document.getElementById('summary-date').textContent = formattedDate;
         }
 
         function showModal() {
@@ -517,32 +327,44 @@
                 return;
             }
 
-            // 1. On récupère ce que le client a tapé grâce aux nouveaux "id"
             const street = document.getElementById('address_street').value;
             const city = document.getElementById('address_city').value;
             const postal_code = document.getElementById('address_postal_code').value;
             const description = document.getElementById('problem_description').value;
+            const dateVal = document.getElementById('booking_date').value;
+            const timeVal = document.getElementById('booking_time_select').value;
 
-            // 2. On prépare le paquet de données (JSON)
+            if (!description.trim()) {
+                alert("Veuillez décrire le problème rencontré.");
+                return;
+            }
+            if (!city.trim()) {
+                alert("Veuillez renseigner votre ville.");
+                return;
+            }
+            if (!dateVal) {
+                alert("Veuillez choisir une date pour l'intervention.");
+                return;
+            }
+
             const payload = {
                 address_street: street,
                 address_city: city,
                 address_postal_code: postal_code,
                 problem_description: description,
-                booking_date: selectedDateText,
-                booking_time: document.getElementById('booking_time_select').value,
+                booking_date: dateVal,
+                booking_time: timeVal,
                 service_type: currentBooking.service || 'Service général',
                 artisan_id: currentBooking.artisanId || 2
             };
             
-            // 3. Envoi à l'API Laravel
             try {
                 const btn = document.querySelector('button[onclick="submitReservation()"]');
                 const oldContent = btn.innerHTML;
                 btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Envoi...';
                 btn.disabled = true;
 
-                const response = await fetch(`${AuthManager.apiUrl}/reserver`, {
+                const response = await fetch(`${AuthManager.apiUrl}/reservations`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -553,12 +375,17 @@
                 });
 
                 const data = await response.json();
-                
-                if(data.success) {
-                    console.log("Réservation ID: ", data.reservation_id);
-                    showModal(); 
+
+                if (response.ok && data.success) {
+                    const resId = data.reservation?.id || data.reservation_id || null;
+                    console.log("Réservation ID: ", resId || data.reservation);
+                    showModal();
                 } else {
-                    alert("⚠️ Erreur: " + (data.message || "Impossible d'enregistrer la réservation."));
+                    let errMsg = data.message || "Impossible d'enregistrer la réservation.";
+                    if (data.errors) {
+                        errMsg += "\n" + Object.values(data.errors).flat().join("\n");
+                    }
+                    alert("⚠️ Erreur: " + errMsg);
                 }
                 
                 btn.innerHTML = oldContent;
@@ -567,19 +394,15 @@
             } catch (error) {
                 console.warn("Mode hors ligne (Simulation) activé :", error);
                 
-                // --- CRUCIAL FIX : Enregistrer les VRAIES données de l'artisan sélectionné ---
                 if (window.bookingManager) {
-                    const artisanPriceRaw = document.getElementById('booking-price-total').textContent;
-                    const finalPrice = artisanPriceRaw.includes('Devis') ? null : parseInt(artisanPriceRaw.replace(/\D/g, ''));
-                    
                     window.bookingManager.createBooking({
                         artisanId: currentBooking.artisanId,
                         artisanName: currentBooking.artisanName,
                         artisanAvatar: currentBooking.artisanAvatar,
                         service: currentBooking.service,
-                        date: selectedDateText,
-                        time: document.getElementById('booking_time_select').value,
-                        amount: finalPrice,
+                        date: dateVal,
+                        time: timeVal,
+                        amount: null,
                         status: 'pending'
                     });
                 }
@@ -592,235 +415,6 @@
                 }
                 showModal();
             }
-        }
-
-        // Photo Upload and Capture Logic
-        const photoUpload = document.getElementById('photo-upload');
-        const previewContainer = document.getElementById('image-preview-container');
-        let selectedFiles = [];
-
-        function handleFileSelection(e) {
-            const files = Array.from(e.target.files);
-            
-            files.forEach((file) => {
-                // Check file type and size (20MB max for video flexibility)
-                if ((!file.type.match('image.*') && !file.type.match('video.*')) || file.size > 20 * 1024 * 1024) {
-                    alert("Fichier non supporté ou trop volumineux (max 20Mo).");
-                    return;
-                }
-                
-                selectedFiles.push(file);
-                const currentFileIndex = selectedFiles.length - 1;
-                
-                const url = URL.createObjectURL(file);
-                addPreviewElement(url, currentFileIndex, file.type.match('video.*'));
-            });
-            
-            // Clear input
-            if(e.target) e.target.value = '';
-        }
-
-        if(photoUpload) photoUpload.addEventListener('change', handleFileSelection);
-
-        function addPreviewElement(src, fileIndex, isVideo = false) {
-            const div = document.createElement('div');
-            div.className = 'relative w-24 h-24 rounded-lg overflow-hidden border border-gray-200 shadow-sm group bg-black';
-            
-            let mediaContent = isVideo ? 
-                `<video src="${src}" autoplay muted loop playsinline class="w-full h-full object-cover opacity-80"></video>
-                 <div class="absolute top-1 right-1 bg-red-600 rounded px-1.5 py-0.5 text-[8px] text-white font-bold tracking-wider z-10 shadow-sm"><i class="fa-solid fa-video mr-1"></i>VID</div>`
-                : `<img src="${src}" class="w-full h-full object-cover">`;
-
-            div.innerHTML = `
-                ${mediaContent}
-                <div class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-smooth z-20">
-                    <button type="button" class="text-white hover:text-red-500 transform hover:scale-110 transition-all p-2 rounded-full bg-red-500 bg-opacity-20" onclick="removePhoto(this, ${fileIndex})">
-                        <i class="fa-solid fa-trash"></i>
-                    </button>
-                </div>
-            `;
-            previewContainer.appendChild(div);
-        }
-
-        window.removePhoto = function(btnElement, fileIndex) {
-            const previewCard = btnElement.closest('.relative');
-            previewCard.remove();
-            selectedFiles[fileIndex] = null;
-        }
-
-        // --- Camera & Video Capture logic ---
-        let currentStream = null;
-        let captureMode = 'photo';
-        let mediaRecorder = null;
-        let recordedChunks = [];
-        let isRecording = false;
-
-        function setCaptureMode(mode) {
-            captureMode = mode;
-            document.getElementById('mode-photo').classList.toggle('text-primary', mode === 'photo');
-            document.getElementById('mode-photo').classList.toggle('border-primary', mode === 'photo');
-            document.getElementById('mode-photo').classList.toggle('text-gray-500', mode === 'video');
-            document.getElementById('mode-photo').classList.toggle('border-transparent', mode === 'video');
-            
-            document.getElementById('mode-video').classList.toggle('text-red-500', mode === 'video');
-            document.getElementById('mode-video').classList.toggle('border-red-500', mode === 'video');
-            document.getElementById('mode-video').classList.toggle('text-gray-500', mode === 'photo');
-            document.getElementById('mode-video').classList.toggle('border-transparent', mode === 'photo');
-
-            document.getElementById('capture-btn-core').className = mode === 'video' ? 
-                'w-14 h-14 rounded-full bg-red-500 pointer-events-none transition-all' : 
-                'w-14 h-14 rounded-full bg-primary pointer-events-none transition-all';
-                
-            document.getElementById('capture-help-text').textContent = mode === 'video' ? 
-                "Appuyez pour filmer" : "Appuyez pour prendre la photo";
-            document.getElementById('capture-help-text').className = "text-xs font-medium text-gray-500 mt-4 transition-all";
-        }
-
-        function takeAction() {
-            if (captureMode === 'photo') {
-                takePhoto();
-            } else {
-                toggleRecording();
-            }
-        }
-
-        function toggleRecording() {
-            const btnCore = document.getElementById('capture-btn-core');
-            const indicator = document.getElementById('recording-indicator');
-            const helpText = document.getElementById('capture-help-text');
-            
-            if (!isRecording) {
-                // START RECORDING
-                recordedChunks = [];
-                // Check if MediaRecorder is supported
-                if(!window.MediaRecorder) {
-                    alert("L'enregistrement vidéo n'est pas supporté par votre navigateur.");
-                    return;
-                }
-                
-                try {
-                    mediaRecorder = new MediaRecorder(currentStream);
-                } catch(e) {
-                    mediaRecorder = new MediaRecorder(currentStream, {mimeType: 'video/mp4'}); // fallback
-                }
-                
-                mediaRecorder.ondataavailable = e => {
-                    if (e.data.size > 0) recordedChunks.push(e.data);
-                };
-                
-                mediaRecorder.onstop = () => {
-                    const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'video/webm' });
-                    const file = new File([blob], `video_${Date.now()}.${mediaRecorder.mimeType && mediaRecorder.mimeType.includes('mp4') ? 'mp4' : 'webm'}`, { type: blob.type });
-                    selectedFiles.push(file);
-                    
-                    const url = URL.createObjectURL(blob);
-                    addPreviewElement(url, selectedFiles.length - 1, true);
-                    
-                    isRecording = false;
-                    closeCamera();
-                };
-                
-                mediaRecorder.start(200); // chunk every 200ms
-                isRecording = true;
-                
-                // Visual indicators
-                btnCore.classList.remove('w-14', 'h-14', 'rounded-full');
-                btnCore.classList.add('w-8', 'h-8', 'rounded');
-                indicator.classList.remove('hidden');
-                indicator.classList.add('flex');
-                
-                helpText.textContent = "Appuyez à nouveau pour couper l'enregistrement";
-                helpText.className = "text-xs font-bold text-red-500 mt-4 transition-all animate-pulse";
-            } else {
-                // STOP RECORDING
-                mediaRecorder.stop();
-                btnCore.classList.add('w-14', 'h-14', 'rounded-full');
-                btnCore.classList.remove('w-8', 'h-8', 'rounded');
-                indicator.classList.add('hidden');
-                indicator.classList.remove('flex');
-                
-                helpText.textContent = "Appuyez pour filmer";
-                helpText.className = "text-xs font-medium text-gray-500 mt-4 transition-all";
-            }
-        }
-
-        async function openCamera(facingMode) {
-            const modal = document.getElementById('camera-modal');
-            const video = document.getElementById('camera-video');
-            
-            // Reset state
-            setCaptureMode('photo');
-            isRecording = false;
-            document.getElementById('recording-indicator').classList.add('hidden');
-            document.getElementById('recording-indicator').classList.remove('flex');
-            
-            try {
-                if (currentStream) {
-                    currentStream.getTracks().forEach(track => track.stop());
-                }
-                
-                currentStream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: facingMode },
-                    audio: true // Add audio for video recordings
-                });
-                
-                video.srcObject = currentStream;
-                video.muted = true; // Mute local feedback to avoid echo
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-            } catch (err) {
-                // if it failed because of audio, try just video! (some permissions might be denied for mic only)
-                try {
-                    currentStream = await navigator.mediaDevices.getUserMedia({
-                        video: { facingMode: facingMode }
-                    });
-                    video.srcObject = currentStream;
-                    modal.classList.remove('hidden');
-                    modal.classList.add('flex');
-                } catch(e) {
-                    alert("Erreur: Impossible d'accéder à la caméra/micro. Vérifiez les permissions.");
-                    console.error("Camera error:", e);
-                }
-            }
-        }
-
-        function closeCamera() {
-            if (isRecording && mediaRecorder) mediaRecorder.stop();
-            const modal = document.getElementById('camera-modal');
-            if (currentStream) {
-                currentStream.getTracks().forEach(track => track.stop());
-                currentStream = null;
-            }
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function takePhoto() {
-            const video = document.getElementById('camera-video');
-            const canvas = document.getElementById('camera-canvas');
-            
-            if(!video.videoWidth) return;
-            
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
-            const ctx = canvas.getContext('2d');
-            
-            // Flash effect purely visual
-            video.style.opacity = '0';
-            setTimeout(() => video.style.opacity = '1', 100);
-            
-            // Draw current frame
-            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-            canvas.toBlob(blob => {
-                if(!blob) return;
-                const file = new File([blob], `photo_${Date.now()}.jpg`, { type: 'image/jpeg' });
-                selectedFiles.push(file);
-                
-                const url = URL.createObjectURL(blob);
-                addPreviewElement(url, selectedFiles.length - 1, false);
-                
-                closeCamera();
-            }, 'image/jpeg', 0.9);
         }
     </script>
 </body>

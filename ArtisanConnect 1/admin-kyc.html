@@ -1,314 +1,560 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="fr">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Administration KYC - ArtisanConnect</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <title>Administration - ArtisanConnect</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="js/tailwind-config.js"></script>
-    <script src="js/theme-manager.js"></script>
     <script src="js/auth-v2.js?v=4"></script>
-    <script src="js/auth-modal-shared.js?v=4"></script>
-    <script>
-        if (!AuthManager.checkPageAccess()) {
-            throw new Error("Authentification requise");
-        }
-    </script>
+    <script src="js/auth-modal-shared.js?v=20260510-modal-fix"></script>
+    <script>if (!AuthManager.checkPageAccess()) { throw new Error("Auth requise"); }</script>
     <style type="text/tailwindcss">
         html { scroll-behavior: smooth; }
-        body { background-color: theme('colors.background'); }
+        body { background-color: #f8fafc; }
         .transition-smooth { transition: all 0.3s ease-in-out; }
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: theme('colors.gray.300'); border-radius: 10px; }
-        ::-webkit-scrollbar-thumb:hover { background: theme('colors.primary.DEFAULT'); }
-        .btn-primary { @apply bg-primary hover:bg-primary-dark text-white font-medium py-2 px-4 rounded shadow-sm; }
-        .btn-secondary { @apply bg-secondary hover:bg-secondary-dark text-white font-medium py-2 px-4 rounded shadow-sm; }
-        .btn-danger { @apply bg-red-500 hover:bg-red-600 text-white font-medium py-2 px-4 rounded shadow-sm; }
-        .nav-item.active { @apply bg-gray-900 border-l-4 border-primary text-white; }
-        .nav-item { @apply flex items-center px-4 py-3 text-gray-400 border-l-4 border-transparent hover:bg-gray-800 hover:text-white font-medium; }
-
-        /* Dark Mode Base Styles (Standard CSS) */
-        .dark body { background-color: #030712 !important; color: #ffffff !important; }
-        .dark .bg-white { background-color: #111827 !important; }
-        .dark .bg-gray-50 { background-color: #030712 !important; }
-        .dark .bg-gray-100 { background-color: #1f2937 !important; }
-        .dark .text-gray-900 { color: #ffffff !important; }
-        .dark .text-gray-700 { color: #d1d5db !important; }
-        .dark .text-gray-600 { color: #9ca3af !important; }
-        .dark .text-gray-500 { color: #6b7280 !important; }
-        .dark .border-gray-100 { border-color: #1f2937 !important; }
-        .dark .border-gray-200 { border-color: #374151 !important; }
-        .dark header { background-color: #111827 !important; border-bottom: 1px solid #1f2937 !important; box-shadow: none !important; }
-        .dark aside { border-right: 1px solid #1f2937 !important; box-shadow: none !important; }
-        .dark .nav-item.active { background-color: #1f2937 !important; border-left-color: #4F46E5 !important; }
-        .dark .bg-orange-50 { background-color: rgba(251, 146, 60, 0.1) !important; border-color: rgba(251, 146, 60, 0.2) !important; }
-        .dark .bg-blue-50 { background-color: rgba(59, 130, 246, 0.1) !important; }
-        .dark .bg-yellow-100 { background-color: rgba(252, 211, 77, 0.1) !important; border-color: rgba(252, 211, 77, 0.2) !important; color: #fbbf24 !important; }
-        .dark .bg-blue-100 { background-color: rgba(147, 197, 253, 0.1) !important; border-color: rgba(147, 197, 253, 0.2) !important; color: #60a5fa !important; }
-        .dark .bg-gray-100.rounded-full { background-color: #1f2937 !important; color: #9ca3af !important; }
+        ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .nav-item.active { @apply bg-gray-800 border-l-4 border-primary text-white; }
+        .nav-item { @apply flex items-center px-4 py-3 text-gray-400 border-l-4 border-transparent hover:bg-gray-800 hover:text-white font-medium cursor-pointer; }
     </style>
 </head>
-<body class="font-sans text-text antialiased bg-gray-100 h-screen flex overflow-hidden">
 
-    <!-- Admin Sidebar -->
-    <aside class="w-64 bg-gray-900 hidden md:flex flex-col flex-shrink-0 relative z-20 text-white shadow-xl">
+<body class="font-sans antialiased h-screen flex overflow-hidden">
+    <div id="sidebar-overlay" class="fixed inset-0 bg-black/50 z-20 hidden md:hidden" onclick="AdminManager.closeSidebar()"></div>
+
+    <!-- Sidebar -->
+<aside id="sidebar" class="w-64 bg-gray-900 fixed md:static inset-y-0 left-0 z-30 flex flex-col flex-shrink-0 text-white shadow-xl transform -translate-x-full md:translate-x-0 transition-transform duration-300">
         <div class="h-20 flex items-center px-6 border-b border-gray-800">
-            <span class="text-white text-xl font-bold font-poppins"><i class="fa-solid fa-hammer mr-2 text-primary"></i>ArtisanAdmin</span>
+            <span class="text-white text-xl font-bold font-poppins"><i
+                    class="fa-solid fa-hammer mr-2 text-primary"></i>ArtisanAdmin</span>
         </div>
-        
         <div class="py-4 flex-1 overflow-y-auto space-y-1">
             <p class="px-6 text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Général</p>
-            <a href="#" id="nav-overview" class="nav-item">
-                <i class="fa-solid fa-chart-pie w-6 text-center mr-2"></i> Vue d'ensemble
+            <a id="nav-overview" class="nav-item" onclick="AdminManager.switchSection('overview','Vue d\'ensemble')">
+                <i class="fa-solid fa-chart-pie w-6 text-center mr-2"></i>Vue d'ensemble
             </a>
-            <a href="#" id="nav-users" class="nav-item">
-                <i class="fa-solid fa-users w-6 text-center mr-2"></i> Utilisateurs
+            <a id="nav-users" class="nav-item" onclick="AdminManager.switchSection('users','Utilisateurs')">
+                <i class="fa-solid fa-users w-6 text-center mr-2"></i>Utilisateurs
             </a>
-            
             <p class="px-6 text-xs font-bold text-gray-500 uppercase tracking-wider mt-6 mb-2">Vérifications</p>
-            <a href="#" id="nav-kyc" class="nav-item active flex justify-between">
-                <div><i class="fa-solid fa-shield-halved w-6 text-center mr-2 text-primary"></i> Dossiers KYC</div>
-                <span class="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">3</span>
+            <a id="nav-kyc" class="nav-item active" onclick="AdminManager.switchSection('kyc','Validation KYC')">
+                <div class="flex-1 flex items-center"><i
+                        class="fa-solid fa-shield-halved w-6 text-center mr-2 text-primary"></i>Dossiers KYC</div>
+                <span id="kyc-count-badge" class="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">0</span>
             </a>
-            <a href="#" id="nav-withdrawals" class="nav-item">
-                <i class="fa-solid fa-money-bill-transfer w-6 text-center mr-2"></i> Retraits
+            <a id="nav-disputes" class="nav-item" onclick="AdminManager.switchSection('disputes','Centre de Litiges')">
+                <div class="flex-1 flex items-center"><i
+                        class="fa-solid fa-scale-balanced w-6 text-center mr-2 text-amber-400"></i>Litiges</div>
+                <span id="disputes-count-badge"
+                    class="bg-amber-500 text-white text-xs px-2 py-0.5 rounded-full">0</span>
             </a>
-            
+            <a id="nav-withdrawals" class="nav-item"
+                onclick="AdminManager.switchSection('withdrawals','Demandes de Retraits')">
+                <i class="fa-solid fa-money-bill-transfer w-6 text-center mr-2"></i>Retraits
+            </a>
+            <p class="px-6 text-xs font-bold text-gray-500 uppercase tracking-wider mt-6 mb-2">Opérations</p>
+            <a id="nav-contracts" class="nav-item"
+                onclick="AdminManager.switchSection('contracts','Gestion des Contrats')">
+                <i class="fa-solid fa-file-signature w-6 text-center mr-2"></i>Contrats
+            </a>
+            <a id="nav-artisans-stats" class="nav-item"
+                onclick="AdminManager.switchSection('artisans-stats','Performances Artisans')">
+                <i class="fa-solid fa-address-book w-6 text-center mr-2"></i>Artisans
+            </a>
             <p class="px-6 text-xs font-bold text-gray-500 uppercase tracking-wider mt-6 mb-2">Système</p>
-            <a href="#" id="nav-settings" class="nav-item">
-                <i class="fa-solid fa-gear w-6 text-center mr-2"></i> Paramètres
+            <a id="nav-settings" class="nav-item" onclick="AdminManager.switchSection('settings','Paramètres')">
+                <i class="fa-solid fa-gear w-6 text-center mr-2"></i>Paramètres
+            </a>
+        </div>
+        <div class="p-4 border-t border-gray-800">
+            <a href="#" onclick="AuthManager.logout(); return false;"
+                class="flex items-center px-4 py-2 text-gray-400 hover:text-red-400 hover:bg-red-900/20 rounded-lg transition-smooth text-sm">
+                <i class="fa-solid fa-arrow-right-from-bracket w-6 text-center mr-2"></i>Déconnexion
             </a>
         </div>
     </aside>
 
-    <!-- Main Content wrapper -->
+    <!-- Main -->
     <div class="flex-1 flex flex-col h-screen overflow-hidden bg-gray-50">
-        
         <!-- Top Navbar -->
         <header class="h-20 bg-white shadow-sm flex items-center justify-between px-4 sm:px-6 z-10">
-            <div class="flex items-center">
-                <h2 id="page-title" class="text-xl font-bold text-gray-900 font-poppins">Validation KYC & Attribution de Badges</h2>
-            </div>
-            <div class="flex items-center space-x-4">
-                <!-- Theme Toggle -->
-                <button onclick="ThemeManager.toggle()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-smooth text-gray-600 dark:text-gray-400" title="Changer de thème">
-                    <i class="fa-solid fa-moon theme-moon-icon"></i>
-                    <i class="fa-solid fa-sun theme-sun-icon hidden"></i>
-                </button>
-                <div class="bg-gray-100 dark:bg-gray-800 rounded-full p-2 text-gray-600 dark:text-gray-400">
-                    <i class="fa-solid fa-user-shield"></i>
-                </div>
-            </div>
-        </header>
+    <div class="flex items-center gap-3">
+        <button id="mobile-menu-btn" class="md:hidden p-2 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors" onclick="AdminManager.toggleSidebar()">
+            <i class="fa-solid fa-bars text-xl"></i>
+        </button>
+        <h2 id="page-title" class="text-xl font-bold text-gray-900 font-poppins">Validation KYC</h2>
+    </div>
+    <div class="flex items-center space-x-3">
+        <div class="bg-gray-100 rounded-full p-2 text-gray-600"><i class="fa-solid fa-user-shield"></i></div>
+    </div>
+</header>
 
-        <!-- Page Content -->
         <main class="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-8">
-            
+
             <!-- SECTION: VUE D'ENSEMBLE -->
             <div id="section-overview" class="admin-section hidden">
-                <div class="bg-white p-8 rounded-card shadow-sm border border-gray-100 text-center flex flex-col items-center justify-center h-96">
-                    <div class="w-20 h-20 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center mb-6">
-                        <i class="fa-solid fa-chart-line text-3xl"></i>
+                <!-- KPI Cards Row 1 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+                        <div class="flex items-center justify-between mb-3">
+                            <div
+                                class="w-10 h-10 bg-green-100 text-green-600 rounded-xl flex items-center justify-center">
+                                <i class="fa-solid fa-coins"></i>
+                            </div>
+                            <span class="text-[10px] font-bold text-gray-400 uppercase">Total</span>
+                        </div>
+                        <p class="text-2xl font-bold text-gray-900" id="stat-commissions-total">-</p>
+                        <p class="text-xs text-gray-500 mt-1">Commissions perçues (15%)</p>
                     </div>
-                    <h3 class="text-2xl font-bold text-gray-900 mb-2">Vue d'ensemble du système</h3>
-                    <p class="text-gray-500 max-w-md">Les statistiques globales (réservations, chiffre d'affaires, nouveaux inscrits) seront affichées ici prochainement.</p>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+                        <div class="flex items-center justify-between mb-3">
+                            <div
+                                class="w-10 h-10 bg-blue-100 text-blue-600 rounded-xl flex items-center justify-center">
+                                <i class="fa-solid fa-calendar"></i>
+                            </div>
+                            <span class="text-[10px] font-bold text-gray-400 uppercase">Ce mois</span>
+                        </div>
+                        <p class="text-2xl font-bold text-gray-900" id="stat-commissions-mois">-</p>
+                        <p class="text-xs text-gray-500 mt-1">Commissions du mois</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+                        <div class="flex items-center justify-between mb-3">
+                            <div
+                                class="w-10 h-10 bg-amber-100 text-amber-600 rounded-xl flex items-center justify-center">
+                                <i class="fa-solid fa-vault"></i>
+                            </div>
+                            <span class="text-[10px] font-bold text-gray-400 uppercase">Escrow</span>
+                        </div>
+                        <p class="text-2xl font-bold text-gray-900" id="stat-escrow">-</p>
+                        <p class="text-xs text-gray-500 mt-1">Volume en séquestre</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+                        <div class="flex items-center justify-between mb-3">
+                            <div
+                                class="w-10 h-10 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center">
+                                <i class="fa-solid fa-file-contract"></i>
+                            </div>
+                            <span class="text-[10px] font-bold text-gray-400 uppercase">Contrats</span>
+                        </div>
+                        <p class="text-2xl font-bold text-gray-900" id="stat-contrats">-</p>
+                        <p class="text-xs text-gray-500 mt-1">Contrats payés</p>
+                    </div>
+                </div>
+
+                <!-- KPI Cards Row 2 (Users & Disputes) -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+                        <div class="flex items-center justify-between mb-3">
+                            <div
+                                class="w-10 h-10 bg-purple-100 text-purple-600 rounded-xl flex items-center justify-center">
+                                <i class="fa-solid fa-users"></i>
+                            </div>
+                            <span class="text-[10px] font-bold text-gray-400 uppercase">Utilisateurs</span>
+                        </div>
+                        <p class="text-2xl font-bold text-gray-900" id="stat-users-total">-</p>
+                        <p class="text-xs text-gray-500 mt-1">Total inscrits</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+                        <div class="flex items-center justify-between mb-3">
+                            <div
+                                class="w-10 h-10 bg-pink-100 text-pink-600 rounded-xl flex items-center justify-center">
+                                <i class="fa-solid fa-user"></i>
+                            </div>
+                            <span class="text-[10px] font-bold text-gray-400 uppercase">Clients</span>
+                        </div>
+                        <p class="text-2xl font-bold text-gray-900" id="stat-clients-total">-</p>
+                        <p class="text-xs text-gray-500 mt-1">Clients actifs</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+                        <div class="flex items-center justify-between mb-3">
+                            <div
+                                class="w-10 h-10 bg-cyan-100 text-cyan-600 rounded-xl flex items-center justify-center">
+                                <i class="fa-solid fa-hammer"></i>
+                            </div>
+                            <span class="text-[10px] font-bold text-gray-400 uppercase">Artisans</span>
+                        </div>
+                        <p class="text-2xl font-bold text-gray-900" id="stat-artisans-total">-</p>
+                        <p class="text-xs text-gray-500 mt-1">Artisans inscrits</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="w-10 h-10 bg-red-100 text-red-600 rounded-xl flex items-center justify-center">
+                                <i class="fa-solid fa-scale-unbalanced"></i>
+                            </div>
+                            <span class="text-[10px] font-bold text-gray-400 uppercase">Litiges</span>
+                        </div>
+                        <p class="text-2xl font-bold text-red-600"><span id="stat-taux-litiges">-</span>%</p>
+                        <p class="text-xs text-gray-500 mt-1">Taux de litiges global</p>
+                    </div>
+                </div>
+
+                <!-- Graphiques / Listes -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                    <!-- Top Catégories -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                        <h3 class="text-lg font-bold text-gray-900 font-poppins mb-4"><i
+                                class="fa-solid fa-ranking-star text-yellow-500 mr-2"></i>Top Métiers</h3>
+                        <div id="stat-top-categories" class="space-y-4">
+                            <p class="text-sm text-gray-400">Chargement...</p>
+                        </div>
+                    </div>
+                    <!-- Répartition Géo -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                        <h3 class="text-lg font-bold text-gray-900 font-poppins mb-4"><i
+                                class="fa-solid fa-map-location-dot text-blue-500 mr-2"></i>Répartition Géographique
+                        </h3>
+                        <div id="stat-repartition-villes" class="space-y-4">
+                            <p class="text-sm text-gray-400">Chargement...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tableau des commissions -->
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="px-6 py-4 border-b border-gray-100 flex flex-wrap justify-between items-center gap-3">
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-900 font-poppins"><i
+                                    class="fa-solid fa-receipt text-green-500 mr-2"></i>Détail des commissions</h3>
+                            <p class="text-xs text-gray-500 mt-0.5">Total période : <span
+                                    class="font-bold text-green-600" id="commissions-period-total">-</span></p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="AdminManager.loadCommissions('all')"
+                                class="bg-gray-100 hover:bg-gray-700 hover:text-white text-gray-700 text-xs font-bold py-1.5 px-3 rounded-lg transition-all">Tout</button>
+                            <button onclick="AdminManager.loadCommissions('semaine')"
+                                class="bg-blue-50 hover:bg-blue-500 hover:text-white text-blue-700 text-xs font-bold py-1.5 px-3 rounded-lg transition-all">Semaine</button>
+                            <button onclick="AdminManager.loadCommissions('mois')"
+                                class="bg-green-50 hover:bg-green-500 hover:text-white text-green-700 text-xs font-bold py-1.5 px-3 rounded-lg transition-all">Mois</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr
+                                    class="text-gray-500 text-[10px] uppercase tracking-wider border-b border-gray-200 bg-gray-50">
+                                    <th class="px-4 py-3 font-medium">ID</th>
+                                    <th class="px-4 py-3 font-medium">Client</th>
+                                    <th class="px-4 py-3 font-medium">Artisan</th>
+                                    <th class="px-4 py-3 font-medium text-right">Montant total</th>
+                                    <th class="px-4 py-3 font-medium text-right">Commission (15%)</th>
+                                    <th class="px-4 py-3 font-medium text-right">Net artisan</th>
+                                    <th class="px-4 py-3 font-medium">Date</th>
+                                </tr>
+                            </thead>
+                            <tbody id="commissions-tbody">
+                                <tr>
+                                    <td colspan="7" class="text-center py-6 text-gray-400">Chargez la vue d'ensemble
+                                        pour voir les données.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
 
-            <!-- SECTION: UTILISATEURS -->
+            <!-- SECTION: UTILISATEURS (placeholder) -->
             <div id="section-users" class="admin-section hidden">
-                <div class="bg-white p-8 rounded-card shadow-sm border border-gray-100 text-center flex flex-col items-center justify-center h-96">
-                    <div class="w-20 h-20 bg-indigo-50 text-indigo-500 rounded-full flex items-center justify-center mb-6">
-                        <i class="fa-solid fa-users text-3xl"></i>
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+                        <h3 class="text-lg font-bold text-gray-900 font-poppins"><i
+                                class="fa-solid fa-users text-indigo-500 mr-2"></i>Utilisateurs</h3>
+                        <p class="text-xs text-gray-500">Total: <span id="users-total"
+                                class="font-bold text-indigo-600">0</span></p>
                     </div>
-                    <h3 class="text-2xl font-bold text-gray-900 mb-2">Gestion des Utilisateurs</h3>
-                    <p class="text-gray-500 max-w-md">La liste complète des clients et artisans, ainsi que les options de bannissement et modification seront disponibles ici.</p>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr
+                                    class="text-gray-500 text-[10px] uppercase tracking-wider border-b border-gray-200 bg-gray-50">
+                                    <th class="px-4 py-3 font-medium">ID</th>
+                                    <th class="px-4 py-3 font-medium">Nom</th>
+                                    <th class="px-4 py-3 font-medium">Email</th>
+                                    <th class="px-4 py-3 font-medium">Telephone</th>
+                                    <th class="px-4 py-3 font-medium">Roles</th>
+                                    <th class="px-4 py-3 font-medium">Metier</th>
+                                    <th class="px-4 py-3 font-medium">KYC</th>
+                                    <th class="px-4 py-3 font-medium">Statut</th>
+                                </tr>
+                            </thead>
+                            <tbody id="users-tbody">
+                                <tr>
+                                    <td colspan="8" class="text-center py-6 text-gray-400">Chargez la section
+                                        Utilisateurs pour voir les données.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
-
-            <!-- SECTION: KYC (Contenu Actuel) -->
+            <!-- SECTION: KYC -->
             <div id="section-kyc" class="admin-section">
-                <!-- Cards summary -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                    <div class="bg-white p-6 rounded-card shadow-sm border border-gray-100 border-l-4 border-l-primary">
-                        <h3 class="text-gray-500 text-sm font-medium mb-1">En attente Niveau 1 (Identité)</h3>
-                        <p class="text-3xl font-bold text-gray-900">2</p>
-                    </div>
-                    <div class="bg-white p-6 rounded-card shadow-sm border border-gray-100 border-l-4 border-l-secondary">
-                        <h3 class="text-gray-500 text-sm font-medium mb-1">En attente Niveau 2 (Compétence)</h3>
-                        <p class="text-3xl font-bold text-gray-900">1</p>
-                    </div>
-                    <div class="bg-white p-6 rounded-card shadow-sm border border-gray-100 border-l-4 border-l-green-500">
-                        <h3 class="text-gray-500 text-sm font-medium mb-1">Dossiers validés aujourd'hui</h3>
-                        <p class="text-3xl font-bold text-gray-900">5</p>
-                    </div>
+                <!-- Filtres -->
+                <div class="flex flex-wrap gap-2 mb-6">
+                    <button onclick="AdminManager.loadKYC('all')"
+                        class="bg-white hover:bg-primary hover:text-white text-gray-700 text-xs font-bold py-2 px-4 rounded-lg border border-gray-200 transition-all">Tous</button>
+                    <button onclick="AdminManager.loadKYC('pending_verification')"
+                        class="bg-yellow-50 hover:bg-yellow-500 hover:text-white text-yellow-700 text-xs font-bold py-2 px-4 rounded-lg border border-yellow-200 transition-all">En
+                        attente</button>
+                    <button onclick="AdminManager.loadKYC('under_review')"
+                        class="bg-blue-50 hover:bg-blue-500 hover:text-white text-blue-700 text-xs font-bold py-2 px-4 rounded-lg border border-blue-200 transition-all">En
+                        cours</button>
+                    <button onclick="AdminManager.loadKYC('verified')"
+                        class="bg-green-50 hover:bg-green-500 hover:text-white text-green-700 text-xs font-bold py-2 px-4 rounded-lg border border-green-200 transition-all">Vérifiés</button>
+                    <button onclick="AdminManager.loadKYC('rejected')"
+                        class="bg-red-50 hover:bg-red-500 hover:text-white text-red-700 text-xs font-bold py-2 px-4 rounded-lg border border-red-200 transition-all">Rejetés</button>
                 </div>
-
-                <div class="grid grid-cols-1 xl:grid-cols-2 gap-8">
-                    
-                    <!-- Attribution Badge Niveau 1 -->
-                    <div class="bg-white rounded-card shadow-sm border border-gray-100 overflow-hidden">
-                        <div class="bg-gray-50 px-6 py-4 border-b border-gray-100 flex justify-between items-center">
-                            <h2 class="text-lg font-bold text-gray-900 font-poppins"><i class="fa-solid fa-id-card text-primary mr-2"></i>En attente: Badge Niveau 1</h2>
-                            <span class="text-xs text-gray-500 font-medium">Inscription. Simplifiée / Standard</span>
-                        </div>
-                        <div class="p-0">
-                            <!-- Item 1 -->
-                            <div class="p-6 border-b border-gray-100">
-                                <div class="flex justify-between items-start mb-4">
-                                    <div>
-                                        <h3 class="text-md font-bold text-gray-900">Kofi Mensah</h3>
-                                        <p class="text-sm text-gray-500">Menuisier • Fidjrossè • +229 01 02 03 04 05</p>
-                                        <span class="inline-block mt-2 bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded border border-yellow-200">Inscription Simplifiée</span>
-                                    </div>
-                                    <span class="text-xs text-gray-400">Soumis il y a 2h</span>
-                                </div>
-                                <div class="bg-gray-50 p-3 rounded text-sm text-gray-600 mb-4 border border-gray-200">
-                                    <i class="fa-solid fa-circle-info text-blue-500 mr-2"></i>L'artisan a déclaré ne pas posséder de documents professionnels. Seules les informations basiques sont fournies.
-                                </div>
-                                <div class="flex space-x-3">
-                                    <button class="btn-primary py-1.5 text-sm"><i class="fa-solid fa-check mr-2"></i>Attribuer Badge N1 (Artisan Quartier)</button>
-                                    <button class="btn-danger py-1.5 text-sm"><i class="fa-solid fa-xmark mr-2"></i>Refuser</button>
-                                </div>
-                            </div>
-
-                            <!-- Item 2 -->
-                            <div class="p-6">
-                                <div class="flex justify-between items-start mb-4">
-                                    <div>
-                                        <h3 class="text-md font-bold text-gray-900">Aminata Sow</h3>
-                                        <p class="text-sm text-gray-500">Électricienne • Akpakpa • aminata@email.com</p>
-                                        <span class="inline-block mt-2 bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded border border-blue-200">Inscription Standard (Documents)</span>
-                                    </div>
-                                    <span class="text-xs text-gray-400">Soumis il y a 5h</span>
-                                </div>
-                                
-                                <div class="flex space-x-4 mb-4">
-                                    <div class="border border-gray-200 rounded p-2 flex items-center bg-gray-50 cursor-pointer hover:border-primary">
-                                        <i class="fa-solid fa-file-pdf text-red-500 text-2xl mr-3"></i>
-                                        <div>
-                                            <p class="text-xs font-bold">CNI_Recto_Verso.pdf</p>
-                                            <p class="text-xs text-gray-500">1.2 MB</p>
-                                        </div>
-                                    </div>
-                                    <div class="border border-gray-200 rounded p-2 flex items-center bg-gray-50 cursor-pointer hover:border-primary">
-                                        <i class="fa-solid fa-file-image text-blue-500 text-2xl mr-3"></i>
-                                        <div>
-                                            <p class="text-xs font-bold">Certificat_Metier.jpg</p>
-                                            <p class="text-xs text-gray-500">800 KB</p>
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <div class="flex space-x-3">
-                                    <button class="btn-primary py-1.5 text-sm"><i class="fa-solid fa-check mr-2"></i>Attribuer Badge N1</button>
-                                    <button class="btn-outline border-2 border-primary text-primary hover:bg-primary hover:text-white font-medium py-1.5 px-4 rounded transition-smooth text-sm"><i class="fa-regular fa-envelope mr-2"></i>Demander pièces complémentaires</button>
-                                </div>
-                            </div>
-                        </div>
+                <!-- Liste KYC -->
+                <div class="space-y-6" id="kyc-list">
+                    <div class="text-center py-12 text-gray-400"><i class="fa-solid fa-spinner fa-spin text-2xl"></i>
+                        <p class="mt-2 text-sm">Chargement...</p>
                     </div>
-
-                    <!-- Attribution Badge Niveau 2 -->
-                    <div class="bg-white rounded-card shadow-sm border border-gray-100 overflow-hidden">
-                        <div class="bg-orange-50 px-6 py-4 border-b border-orange-100 flex justify-between items-center">
-                            <h2 class="text-lg font-bold text-gray-900 font-poppins"><i class="fa-solid fa-medal text-secondary mr-2"></i>En attente: Badge Niveau 2</h2>
-                            <span class="text-xs text-gray-500 font-medium">Preuves de Compétence</span>
-                        </div>
-                        <div class="p-6">
-                            <div class="flex justify-between items-start mb-4">
-                                <div>
-                                    <h3 class="text-md font-bold text-gray-900">Marc Dubois</h3>
-                                    <p class="text-sm text-gray-500 mb-1">Plombier Chauffagiste</p>
-                                    <span class="bg-gray-100 text-gray-600 text-xs px-2 py-0.5 rounded border border-gray-200"><i class="fa-solid fa-check-circle text-green-500 mr-1"></i>Déjà Niveau 1</span>
-                                </div>
-                                <span class="text-xs text-gray-400">Soumis hier</span>
-                            </div>
-                            
-                            <h4 class="text-sm font-bold text-gray-700 mb-2 mt-4 border-b pb-1">Preuve 1: Photos chantiers</h4>
-                            <div class="flex space-x-2 mb-4 overflow-x-auto pb-2">
-                                <img src="https://images.unsplash.com/photo-1584622650111-993a426fbf0a?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80" class="w-16 h-16 object-cover rounded shadow-sm cursor-zoom-in">
-                                <img src="https://images.unsplash.com/photo-1621905252507-b35492cc74b4?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80" class="w-16 h-16 object-cover rounded shadow-sm cursor-zoom-in">
-                            </div>
-
-                            <h4 class="text-sm font-bold text-gray-700 mb-2 border-b pb-1">Preuve 2: Description détaillée</h4>
-                            <div class="bg-gray-50 p-3 rounded border border-gray-200 mb-6 text-sm text-gray-700 italic">
-                                "Rénovation complète des canalisations d'un immeuble de 3 étages à Haie Vive. J'ai coordonné une équipe de 2 apprentis. Les travaux ont duré 2 semaines. Le propriétaire M. Kaba (+229 000000) était très satisfait de la rapidité malgré les contraintes d'eau."
-                            </div>
-
-                            <div class="flex flex-col space-y-3">
-                                <button class="btn-secondary py-2 text-sm w-full"><i class="fa-solid fa-gem mr-2"></i>Attribuer Badge Niveau 2 (Artisan Confirmé)</button>
-                                <button class="btn-outline border border-red-500 text-red-500 py-2 px-4 rounded font-medium hover:bg-red-50 hover:text-red-600 text-sm w-full"><i class="fa-solid fa-ban mr-2"></i>Preuves insuffisantes (Notifier l'artisan)</button>
-                            </div>
-                        </div>
-                    </div>
-
-                </div>
-            </div> <!-- End Section KYC -->
-
-            <!-- SECTION: RETRAITS -->
-            <div id="section-withdrawals" class="admin-section hidden">
-                <div class="bg-white p-8 rounded-card shadow-sm border border-gray-100 text-center flex flex-col items-center justify-center h-96">
-                    <div class="w-20 h-20 bg-green-50 text-green-500 rounded-full flex items-center justify-center mb-6">
-                        <i class="fa-solid fa-money-bill-transfer text-3xl"></i>
-                    </div>
-                    <h3 class="text-2xl font-bold text-gray-900 mb-2">Demandes de Retrait</h3>
-                    <p class="text-gray-500 max-w-md">Gérez les demandes de transfert de fonds des artisans vers leurs comptes Mobile Money ici.</p>
                 </div>
             </div>
 
-            <!-- SECTION: PARAMETRES -->
+            <!-- SECTION: LITIGES -->
+            <div id="section-disputes" class="admin-section hidden">
+                <!-- Filtres -->
+                <div class="flex flex-wrap gap-2 mb-6">
+                    <button onclick="AdminManager.loadDisputes('all')"
+                        class="bg-white hover:bg-gray-700 hover:text-white text-gray-700 text-xs font-bold py-2 px-4 rounded-lg border border-gray-200 transition-all">Tous</button>
+                    <button onclick="AdminManager.loadDisputes('litige_ouvert')"
+                        class="bg-red-50 hover:bg-red-500 hover:text-white text-red-700 text-xs font-bold py-2 px-4 rounded-lg border border-red-200 transition-all">Ouverts</button>
+                    <button onclick="AdminManager.loadDisputes('resolu')"
+                        class="bg-green-50 hover:bg-green-500 hover:text-white text-green-700 text-xs font-bold py-2 px-4 rounded-lg border border-green-200 transition-all">Résolus</button>
+                    <button onclick="AdminManager.loadDisputes('rembourse')"
+                        class="bg-purple-50 hover:bg-purple-500 hover:text-white text-purple-700 text-xs font-bold py-2 px-4 rounded-lg border border-purple-200 transition-all">Remboursés</button>
+                </div>
+                <!-- Liste Litiges -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6" id="disputes-list">
+                    <div class="text-center py-12 text-gray-400 col-span-2"><i
+                            class="fa-solid fa-spinner fa-spin text-2xl"></i>
+                        <p class="mt-2 text-sm">Chargement...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION: RETRAITS (placeholder) -->
+            <div id="section-withdrawals" class="admin-section hidden">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                    <div class="bg-white p-4 rounded-2xl border border-gray-100">
+                        <p class="text-xs text-gray-500 uppercase">Traités</p>
+                        <p class="text-xl font-bold text-green-600" id="withdraw-total-traite">0 FCFA</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-gray-100">
+                        <p class="text-xs text-gray-500 uppercase">En attente</p>
+                        <p class="text-xl font-bold text-amber-600" id="withdraw-total-attente">0 FCFA</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-gray-100">
+                        <p class="text-xs text-gray-500 uppercase">Échoués</p>
+                        <p class="text-xl font-bold text-red-600" id="withdraw-total-echoue">0 FCFA</p>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="px-6 py-4 border-b border-gray-100">
+                        <h3 class="text-lg font-bold text-gray-900 font-poppins"><i
+                                class="fa-solid fa-money-bill-transfer text-green-500 mr-2"></i>Demandes de retrait</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr
+                                    class="text-gray-500 text-[10px] uppercase tracking-wider border-b border-gray-200 bg-gray-50">
+                                    <th class="px-4 py-3 font-medium">ID</th>
+                                    <th class="px-4 py-3 font-medium">Artisan</th>
+                                    <th class="px-4 py-3 font-medium">Email</th>
+                                    <th class="px-4 py-3 font-medium">Opérateur</th>
+                                    <th class="px-4 py-3 font-medium">Numero</th>
+                                    <th class="px-4 py-3 font-medium text-right">Montant</th>
+                                    <th class="px-4 py-3 font-medium">Statut</th>
+                                </tr>
+                            </thead>
+                            <tbody id="withdrawals-tbody">
+                                <tr>
+                                    <td colspan="7" class="text-center py-6 text-gray-400">Chargez la section Retraits
+                                        pour voir les données.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION: CONTRATS -->
+            <div id="section-contracts" class="admin-section hidden">
+                <div class="flex flex-wrap gap-2 mb-6">
+                    <button onclick="AdminManager.loadContracts('all')"
+                        class="bg-white hover:bg-gray-700 hover:text-white text-gray-700 text-xs font-bold py-2 px-4 rounded-lg border border-gray-200 transition-all">Tous</button>
+                    <button onclick="AdminManager.loadContracts('en_cours')"
+                        class="bg-blue-50 hover:bg-blue-500 hover:text-white text-blue-700 text-xs font-bold py-2 px-4 rounded-lg border border-blue-200 transition-all">En
+                        cours</button>
+                    <button onclick="AdminManager.loadContracts('termine')"
+                        class="bg-green-50 hover:bg-green-500 hover:text-white text-green-700 text-xs font-bold py-2 px-4 rounded-lg border border-green-200 transition-all">Terminés</button>
+                    <button onclick="AdminManager.loadContracts('expire')"
+                        class="bg-red-50 hover:bg-red-500 hover:text-white text-red-700 text-xs font-bold py-2 px-4 rounded-lg border border-red-200 transition-all font-bold uppercase"><i
+                            class="fa-solid fa-clock mr-1"></i>Expirés</button>
+                </div>
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr
+                                    class="text-gray-500 text-[10px] uppercase tracking-wider border-b border-gray-200 bg-gray-50">
+                                    <th class="px-4 py-3 font-medium">ID</th>
+                                    <th class="px-4 py-3 font-medium">Client / Artisan</th>
+                                    <th class="px-4 py-3 font-medium">Montant</th>
+                                    <th class="px-4 py-3 font-medium">Début / Exp.</th>
+                                    <th class="px-4 py-3 font-medium">Statut</th>
+                                </tr>
+                            </thead>
+                            <tbody id="contracts-tbody">
+                                <tr>
+                                    <td colspan="5" class="text-center py-6 text-gray-400">Chargez la section Contrats
+                                        pour voir les données.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION: ARTISANS STATS -->
+            <div id="section-artisans-stats" class="admin-section hidden">
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="px-6 py-4 border-b border-gray-100">
+                        <h3 class="text-lg font-bold text-gray-900 font-poppins">Gestion & Statistiques Artisans</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr
+                                    class="text-gray-500 text-[10px] uppercase tracking-wider border-b border-gray-200 bg-gray-50">
+                                    <th class="px-4 py-3 font-medium">Artisan</th>
+                                    <th class="px-4 py-3 font-medium">Métier / Ville</th>
+                                    <th class="px-4 py-3 font-medium text-center">Actifs</th>
+                                    <th class="px-4 py-3 font-medium text-center">Terminés</th>
+                                    <th class="px-4 py-3 font-medium text-center">Litiges</th>
+                                    <th class="px-4 py-3 font-medium">KYC</th>
+                                </tr>
+                            </thead>
+                            <tbody id="artisans-stats-tbody">
+                                <tr>
+                                    <td colspan="6" class="text-center py-6 text-gray-400">Chargez la section Artisans
+                                        pour voir les données.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION: PARAMETRES (placeholder) -->
             <div id="section-settings" class="admin-section hidden">
-                <div class="bg-white p-8 rounded-card shadow-sm border border-gray-100 text-center flex flex-col items-center justify-center h-96">
+                <div
+                    class="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 text-center flex flex-col items-center justify-center h-96">
                     <div class="w-20 h-20 bg-gray-100 text-gray-600 rounded-full flex items-center justify-center mb-6">
                         <i class="fa-solid fa-gear text-3xl"></i>
                     </div>
-                    <h3 class="text-2xl font-bold text-gray-900 mb-2">Paramètres de la plateforme</h3>
-                    <p class="text-gray-500 max-w-md">Configurez les frais de service, les pourcentages de commission, et autres options globales du système.</p>
+                    <h3 class="text-2xl font-bold text-gray-900 mb-2">Paramètres</h3>
+                    <p class="text-gray-500 max-w-md">Commissions, délais, et configurations globales.</p>
                 </div>
             </div>
+
         </main>
     </div>
 
+    <!-- Modal : Résolution Litige -->
+    <div id="resolve-dispute-modal"
+        class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[110] flex items-center justify-center hidden opacity-0 transition-opacity duration-300 px-4">
+        <div
+            class="modal-box bg-white rounded-2xl shadow-2xl max-w-lg w-full transform scale-95 transition-transform duration-300">
+            <div class="p-6 border-b border-gray-100 flex justify-between items-start gap-4">
+                <div>
+                    <p class="text-xs font-bold text-primary uppercase tracking-wider mb-2">Arbitrage admin</p>
+                    <h3 class="text-xl font-bold text-gray-900 font-poppins" id="resolve-dispute-title">Résoudre le litige</h3>
+                    <p class="text-sm text-gray-500 mt-2" id="resolve-dispute-subtitle">Vérifiez la conversation avant d'appliquer une décision.</p>
+                </div>
+                <button onclick="AdminManager.closeResolveDisputeModal()"
+                    class="w-9 h-9 rounded-full bg-gray-100 hover:bg-red-50 text-gray-400 hover:text-red-500 transition-colors shrink-0">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-gray-50 rounded-xl p-4">
+                        <p class="text-[10px] font-bold text-gray-400 uppercase mb-1">Ticket</p>
+                        <p class="font-bold text-gray-900" id="resolve-dispute-ticket">-</p>
+                    </div>
+                    <div class="bg-gray-50 rounded-xl p-4">
+                        <p class="text-[10px] font-bold text-gray-400 uppercase mb-1">Montant en jeu</p>
+                        <p class="font-bold text-gray-900" id="resolve-dispute-amount">0 FCFA</p>
+                    </div>
+                </div>
+
+                <div class="bg-amber-50 border border-amber-100 rounded-xl p-4 text-sm text-amber-800">
+                    <p class="font-bold mb-1"><i class="fa-solid fa-triangle-exclamation mr-2"></i>Décision sensible</p>
+                    <p class="leading-relaxed">Cette action peut libérer les fonds, rembourser le client ou pénaliser l'artisan. Ajoutez une note claire pour conserver une trace d'arbitrage.</p>
+                </div>
+
+                <div>
+                    <label for="resolve-dispute-note" class="block text-sm font-bold text-gray-700 mb-2">Note de résolution</label>
+                    <textarea id="resolve-dispute-note" rows="5" maxlength="700"
+                        class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary resize-none text-sm"
+                        placeholder="Exemple : après vérification des échanges, le travail est jugé conforme / remboursement accordé car..."></textarea>
+                    <p class="text-xs text-gray-400 mt-2">Minimum 15 caractères. Cette note sera envoyée à l'API comme justification.</p>
+                </div>
+
+                <label class="flex items-start gap-3 bg-gray-50 rounded-xl p-4 cursor-pointer">
+                    <input id="resolve-dispute-confirm" type="checkbox"
+                        class="mt-1 w-4 h-4 text-primary border-gray-300 rounded focus:ring-primary">
+                    <span class="text-sm text-gray-600 leading-relaxed">Je confirme avoir consulté le dossier et vouloir appliquer cette décision.</span>
+                </label>
+
+                <p id="resolve-dispute-error" class="hidden text-sm text-red-500 font-medium"></p>
+
+                <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                    <button onclick="AdminManager.closeResolveDisputeModal()"
+                        class="sm:flex-1 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-bold py-3 px-5 rounded-xl transition-all">
+                        Annuler
+                    </button>
+                    <button id="btn-confirm-resolve-dispute" onclick="AdminManager.submitResolveDispute()"
+                        class="sm:flex-1 bg-primary hover:bg-primary-dark text-white font-bold py-3 px-5 rounded-xl transition-all shadow-md">
+                        Appliquer la décision
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal : Détail Litige (Conversation) -->
+    <div id="dispute-modal"
+        class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
+        <div
+            class="modal-box bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[80vh] flex flex-col transform scale-95 transition-transform duration-300">
+            <div class="p-6 border-b border-gray-100 flex justify-between items-center shrink-0">
+                <h3 class="text-lg font-bold text-gray-900 font-poppins" id="dispute-modal-title">Litige — Conversation
+                </h3>
+                <button onclick="AdminManager.closeDisputeModal()"
+                    class="text-gray-400 hover:text-red-500 transition-colors"><i
+                        class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-6 space-y-3" id="dispute-modal-messages">
+                <!-- Messages injectés ici -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/admin-manager.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const sections = {
-                'nav-overview': { id: 'section-overview', title: "Vue d'ensemble" },
-                'nav-users': { id: 'section-users', title: "Gestion des Utilisateurs" },
-                'nav-kyc': { id: 'section-kyc', title: "Validation KYC & Attribution de Badges" },
-                'nav-withdrawals': { id: 'section-withdrawals', title: "Demandes de Retraits" },
-                'nav-settings': { id: 'section-settings', title: "Paramètres Système" }
-            };
-
-            const pageTitle = document.getElementById('page-title');
-            
-            for (const navId in sections) {
-                const navItem = document.getElementById(navId);
-                if (navItem) {
-                    navItem.addEventListener('click', (e) => {
-                        e.preventDefault();
-                        
-                        // Hide all sections
-                        document.querySelectorAll('.admin-section').forEach(sec => sec.classList.add('hidden'));
-                        
-                        // Remove active class from all nav items
-                        document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-
-                        // Show target section
-                        const targetSection = document.getElementById(sections[navId].id);
-                        if(targetSection) targetSection.classList.remove('hidden');
-                        
-                        // Set active class
-                        navItem.classList.add('active');
-                        
-                        // Update title
-                        if(pageTitle) pageTitle.textContent = sections[navId].title;
-                    });
-                }
-            }
+            AdminManager.loadKYC();
         });
     </script>
+    <script src="js/footer.js"></script>
 </body>
 </html>

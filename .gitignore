@@ -19,3 +19,5 @@ Thumbs.db
 
 # Ignorer les logs
 *.log
+*.md
+*.editorconfig

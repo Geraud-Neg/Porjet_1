@@ -35,4 +35,26 @@ return [
         ],
     ],
 
+    'push' => [
+        'public_key' => env('VAPID_PUBLIC_KEY'),
+        'private_key' => env('VAPID_PRIVATE_KEY'),
+        'subject' => env('VAPID_SUBJECT'),
+    ],
+
+    'twilio' => [
+        'account_sid' => env('TWILIO_ACCOUNT_SID'),
+        'auth_token' => env('TWILIO_AUTH_TOKEN'),
+        'phone_number' => env('TWILIO_PHONE_NUMBER'),
+        'environment' => env('TWILIO_ENVIRONMENT', 'production'),
+    ],
+
+    'nanonets' => [
+        'api_key' => env('NANONETS_API_KEY'),
+        'model_id_identity' => env('NANONETS_MODEL_ID_IDENTITY'),
+        'model_type' => env('NANONETS_MODEL_TYPE', 'nanonets-ocr-3'),
+        'ocr_endpoint' => env('NANONETS_OCR_ENDPOINT', 'https://app.nanonets.com/api/v2/OCR/Model'),
+        'docstrange_async_endpoint' => env('NANONETS_DOCSTRANGE_ASYNC_ENDPOINT', 'https://extraction-api.nanonets.com/api/v1/extract/async'),
+        'webhook_secret' => env('NANONETS_WEBHOOK_SECRET'),
+    ],
+
 ];
